@@ -1,0 +1,48 @@
+.robot-link { background: radial-gradient(ellipse at 80% 18%, #2a4534, #17271e 53%, #142018); border-block: 1px solid #3f5646; }
+.robot-link .heading-row h2 span { color: var(--green); }
+.header-link[aria-current=location] { color: var(--green); border-color: var(--green); }
+.link-grid { display: grid; grid-template-columns: minmax(225px,.7fr) minmax(0,1.3fr); align-items: start; gap: 12px; }
+.link-panel { min-width: 0; padding: clamp(15px,2.5vw,33px); border: 1px solid #536d56; background: #18251c; }
+.link-live { background: linear-gradient(130deg,#253b2c,#192a20 78%); }
+.link-panel h3 { color: #edf1e8; font: 700 clamp(29px,3.25vw,45px)/.98 var(--display); }
+.link-panel h4 { color: #e5efe0; font-size: 13px; }
+.link-panel label, .link-panel dt { display: block; margin: 15px 0 5px; color: #c1d4bb; font: 500 10px/1.35 var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+.link-panel label span { margin-left: 3px; color: #aaccad; text-transform: none; letter-spacing: 0; }
+.link-panel input { width: 100%; min-height: 41px; padding: 8px 10px; color: #f1f5ee; font: 500 13px var(--mono); border: 1px solid #627e66; background: #111e15; border-radius: 0; }
+.link-panel input:focus-visible, .robot-setup summary:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.link-panel input::placeholder { color: #9bb29b; opacity: 1; }
+.link-panel p { color: #c2d2bf; font-size: 12px; line-height: 1.57; }
+#robot-ip-help { margin: 6px 0 12px; }
+.robot-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.link-panel button { min-height: 36px; padding: 6px 10px; border: 1px solid #789376; color: #ecf2e9; background: #263c2c; font-size: 12px; font-weight: 720; }
+.link-panel button:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
+.link-panel button:disabled { opacity: .47; }
+#robot-connect { border-color: var(--green); color: #172017; background: var(--green); }
+#robot-connect:hover:not(:disabled) { color: #172017; background: #f0ffa9; }
+.robot-setup { margin-top: 17px; padding-top: 12px; border-top: 1px solid #506b53; }
+.robot-setup summary { color: #e4ecdf; cursor: pointer; font-size: 13px; font-weight: 730; }
+.robot-setup p { margin: 8px 0; }
+.robot-setup-methods { display: grid; gap: 11px; margin-top: 9px; }
+.robot-setup-methods article { border-top: 1px solid #465e49; padding-top: 9px; }
+.robot-setup-methods p { margin: 5px 0; }
+.robot-guide { margin-top: 14px; }
+.robot-setup code { display: block; color: var(--green); font-family: var(--mono); overflow-wrap: anywhere; }
+.link-live-head { display: flex; align-items: start; justify-content: space-between; gap: 9px; }
+#robot-status { border: 1px solid #6b8867; background: #1a2e21; padding: 5px 6px; color: #d5e7d0; font: 500 10px/1.35 var(--mono); text-transform: uppercase; text-align: right; }
+#robot-status[data-state=online] { color: var(--green); border-color: #789750; }
+#robot-status[data-state=offline], #robot-status[data-state=error] { color: #ffc897; border-color: #a67c59; }
+.link-device, .link-readings { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 13px 0; gap: 1px; background: #4c6750; border: 1px solid #4c6750; }
+.link-device > div, .link-readings > div { padding: 8px 7px; min-width: 0; background: #18291e; }
+.link-device dt { margin: 0 0 4px; }
+.link-device dd { margin: 0; color: #eff4ec; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.link-readings span { display: block; color: #b9d1b8; font: 500 9px/1.4 var(--mono); text-transform: uppercase; }
+.link-readings strong { color: #e4f0df; font: 700 clamp(19px,2vw,31px)/1.2 var(--display); }
+.link-readings strong[data-fresh=false] { color: #a2b6a1; }
+.robot-requests { border-top: 1px solid #4b6851; padding-top: 10px; margin-top: 14px; }
+#robot-command-result { margin-top: 7px; color: #b4e2c1; }
+@media(max-width:860px) {
+  .link-device, .link-readings { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:570px) {
+  .link-grid { grid-template-columns: minmax(0,1fr); }
+}

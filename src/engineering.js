@@ -108,9 +108,9 @@ document.addEventListener("click", event => {
 changeModule(operations[0].id);
 
 const header = document.querySelector(".site-header");
-const destinations = [...document.querySelectorAll("#site-nav a")].map(link => ({
+const destinations = [...document.querySelectorAll("#site-nav a, .header-link")].map(link => ({
   link, section: get(link.hash.slice(1)),
-}));
+})).sort((a, b) => a.section.compareDocumentPosition(b.section) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 let active;
 let frame = 0;
 function updateLocation() {
