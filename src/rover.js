@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { createField } from './field-scene.js'
 
 const viewAngles = {
   drive: [5.8, 3.5, 6.7],
@@ -8,11 +9,13 @@ const viewAngles = {
   seed: [-6.1, 3.6, -5.9],
   water: [-7.8, 3.3, -1.1],
   vision: [0.2, 3.9, 8.0],
+  arm: [5.1, 3.4, 6.2],
+  log: [5.5, 7.1, 5.2],
 }
 
 const vector = values => new THREE.Vector3(...values)
 
-export function initRover(container) {
+export function initRover(container, { field = false, onProject } = {}) {
   const rendererOptions = { alpha: true, antialias: true, powerPreference: 'low-power' }
   let renderer
   try {
@@ -20,7 +23,7 @@ export function initRover(container) {
   } catch {
     return null
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, field ? 1.5 : 2))
   renderer.setClearColor(0x000000, 0)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -43,7 +46,7 @@ export function initRover(container) {
   environmentGenerator.dispose()
 
   const camera = new THREE.OrthographicCamera(-3.5, 3.5, 2.7, -2.7, 0.1, 100)
-  const target = vector([0, 1.06, 0.10])
+  const target = vector(field ? [0, 0.53, 0.05] : [0, 1.06, 0.1])
   camera.position.copy(vector(viewAngles.drive)).add(target)
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.target.copy(target)
@@ -76,6 +79,7 @@ export function initRover(container) {
   fill.position.set(6, 2, 5)
   scene.add(fill)
 
+  const workPlot = field ? createField(scene) : null
   const rover = new THREE.Group()
   scene.add(rover)
   const metal = (color, metalness = 0.4, roughness = 0.5) => (
@@ -175,10 +179,12 @@ export function initRover(container) {
   drum(rover, 0.083, 0.025, [0, 0.725, 1.618], black, 'z')
   drum(rover, 0.045, 0.025, [0, 0.725, 1.634], glass, 'z')
 
+  const wheels = []
   function addWheel(x, z) {
     const wheel = new THREE.Group()
     wheel.position.set(x, 0.516, z)
     rover.add(wheel)
+    wheels.push(wheel)
     const outside = Math.sign(x)
     drum(rover, 0.133, 0.40, [x - outside * 0.22, 0.516, z], painted, 'x', 16)
     drum(wheel, 0.498, 0.30, [0, 0, 0], rubber, 'x', 48)
@@ -416,6 +422,48 @@ export function initRover(container) {
   shadow.receiveShadow = true
   scene.add(shadow)
 
+  const anchorPoints = {
+    drive: [rover, [1.1, 0.72, 1.62]],
+    soil: [soilProbe, [0, -0.03, 0.11]],
+    seed: [seedModule, [0, 0.57, -0.25]],
+    water: [pump, [-0.30, 0.1, -0.37]],
+    vision: [cameraHead, [0, 0.02, 0.25]],
+    arm: [scoop, [0, 0.08, 0.08]],
+    log: [electronics, [0, 0.15, 0]],
+  }
+  const projected = new THREE.Vector3()
+  function projectAnchors() {
+    if (!onProject) return
+    for (const [id, [group, coordinates]] of Object.entries(anchorPoints)) {
+      projected.set(...coordinates)
+      group.localToWorld(projected).project(camera)
+      onProject(id, (projected.x + 1) / 2, (1 - projected.y) / 2)
+    }
+  }
+
+  let trialPose = { time: 0, trial: {} }
+  const ramp = (time, start, end) => THREE.MathUtils.smoothstep(time, start, end)
+  function applyTrialPose() {
+    const { time, trial } = trialPose
+    const active = mode => currentMode === mode
+    const travel = active('drive') ? ramp(time, 1.23, trial.condition === 'blocked' ? 2.13 : 2.94) : 0
+    rover.position.z = active('drive') ? -0.76 + travel * (trial.condition === 'blocked' ? 0.42 : 1.52) : 0
+    for (const wheel of wheels) wheel.rotation.x = travel * (trial.condition === 'blocked' ? 0.85 : 3.05)
+    const drilling = ramp(time, 1, 1.87) * (1 - ramp(time, 1.91, 2.3))
+    seedCarriage.position.y = 0.18 - (active('seed') ? (trial.depth === 4 ? 0.315 : 0.244) * drilling : 0)
+    drill.rotation.y = active('seed') ? Math.max(0, Math.min(2.26, time) - 1) * 17 : 0
+    soilProbe.position.y = 0.74 - (active('soil') ? 0.409 * ramp(time, 0.95, 1.88) * (1 - ramp(time, 2.92, 3.65)) : 0)
+    const sweep = ramp(time, 0, 1) * (1 - ramp(time, 2.88, 3.62))
+    cameraHead.rotation.y = active('vision') ? 0.15 + 0.76 * sweep * Math.sin(time * 1.67) : 0.21
+    cameraHead.rotation.x = active('vision') ? 0.28 * sweep : 0
+    const reach = active('arm') && trial.condition === 'confirmed' ? ramp(time, 1.87, 2.48) * (1 - ramp(time, 2.83, 3.58)) : 0
+    arm.rotation.y = -0.035 * reach
+    armLink.rotation.x = 0.52 * reach
+    scoop.rotation.x = -0.42 * reach + (active('arm') ? 0.32 * ramp(time, 2.48, 2.72) * reach : 0)
+    led.emissiveIntensity = time >= 2 && time < 3 ? 2.5 : 1.55
+    workPlot.render({ mode: currentMode, time, trial, cameraHead })
+  }
+
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   let currentMode = 'drive'
   let userHasOrbited = false
@@ -435,7 +483,7 @@ export function initRover(container) {
     const { clientWidth: width, clientHeight: height } = container
     if (!width || !height) return
     const aspect = width / height
-    const halfHeight = Math.max(1.99, 2.83 / aspect)
+    const halfHeight = field ? Math.max(2.76, 3.88 / aspect) : Math.max(1.99, 2.83 / aspect)
     camera.left = -halfHeight * aspect
     camera.right = halfHeight * aspect
     camera.top = halfHeight
@@ -464,22 +512,25 @@ export function initRover(container) {
       camera.position.setFromSpherical(spherical).add(controls.target)
       if (progress === 1) transition = null
     }
-    controls.autoRotate = currentMode === 'drive' && !userHasOrbited && !motionPreference.matches && !transition
+    controls.autoRotate = !field && currentMode === 'drive' && !userHasOrbited && !motionPreference.matches && !transition
     const cameraMoved = controls.update(delta)
-    const seconds = time / 1000
-    const active = value => currentMode === value
-    const pulse = motionPreference.matches ? 0 : (1 - Math.cos(seconds * 3)) / 2
-    seedCarriage.position.y = active('seed') ? 0.074 - pulse * 0.073 : 0.18
-    drill.rotation.y += active('seed') && !motionPreference.matches ? delta * 5 : 0
-    soilProbe.position.y = active('soil') ? 0.48 - pulse * 0.051 : 0.74
-    cameraHead.rotation.y = active('vision') ? Math.sin(seconds * 2) * (motionPreference.matches ? 0 : 0.46) : 0.21
-    scoop.rotation.x = active('soil') ? -0.15 : active('water') ? 0.07 : 0
-    led.emissiveIntensity = 1.55 + pulse * 0.55
-    const animated = !motionPreference.matches && (active('seed') || active('soil') || active('vision'))
-    if (cameraMoved || needsRender || animated) renderer.render(scene, camera)
+    if (field && needsRender) applyTrialPose()
+    if (!field && needsRender) {
+      seedCarriage.position.y = currentMode === 'seed' ? 0.085 : 0.18
+      soilProbe.position.y = currentMode === 'soil' ? 0.55 : 0.74
+      cameraHead.rotation.y = currentMode === 'vision' ? 0.02 : 0.21
+      armLink.rotation.x = currentMode === 'arm' ? 0.14 : 0
+    }
+    if (cameraMoved || needsRender || transition) {
+      renderer.render(scene, camera)
+      projectAnchors()
+    }
     needsRender = false
   }
-  const visibilityObserver = new IntersectionObserver(([entry]) => { inViewport = entry.isIntersecting })
+  const visibilityObserver = new IntersectionObserver(([entry]) => {
+    inViewport = entry.isIntersecting
+    if (inViewport) needsRender = true
+  })
   visibilityObserver.observe(container)
   animation = requestAnimationFrame(draw)
 
@@ -500,7 +551,7 @@ export function initRover(container) {
     if (!Object.hasOwn(viewAngles, mode)) return
     currentMode = mode
     const to = new THREE.Spherical().setFromVector3(vector(viewAngles[mode]))
-    moveCamera(to, 930)
+    moveCamera(to, field ? 680 : 850)
   }
 
   function adjustView(action) {
@@ -537,6 +588,10 @@ export function initRover(container) {
 
   return {
     setMode,
+    setTrial(time, trial) {
+      trialPose = { time, trial }
+      needsRender = true
+    },
     adjustView,
     reset,
     destroy() {

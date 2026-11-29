@@ -2,6 +2,8 @@ import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
+import "./lab.css";
+import "./lab.js";
 
 const modules = {
   drive: "The four-wheel metal chassis carries the electronics, camera and tool mounts.",
@@ -9,40 +11,9 @@ const modules = {
   seed: "The documented seeding design pairs a drilling attachment with a metered seed dispenser.",
   water: "The irrigation design uses a tank, pump and nozzle to apply water according to soil conditions.",
   vision: "The mounted camera supports observation. Automated weed and disease detection require validation.",
+  arm: "The articulated arm carries the ribbed front attachment shown in the prototype photo.",
+  log: "The concept labels an ESP32 controller and links field readings to a dashboard.",
 };
-
-const steps = [
-  {
-    title: "Pick the next working area",
-    body: "The operator identifies a row and positions the rover for a sample pass. A GPS-mapped route and autonomous navigation are planned additions.",
-    input: "Operator-selected row",
-    output: "Working location",
-  },
-  {
-    title: "Sample soil and air conditions",
-    body: "The documented sensor suite reads soil moisture and NPK alongside temperature and humidity. The controller checks the readings before using them to guide the next operation.",
-    input: "Soil and ambient readings",
-    output: "Conditions at the sample point",
-  },
-  {
-    title: "Open the soil and place seed",
-    body: "In the seeding design, the rover pauses at a planting point. A drill opens a hole, the dispenser releases a measured seed dose, and the tool retracts before the rover moves.",
-    input: "Planting point and settings",
-    output: "Seed placement event",
-  },
-  {
-    title: "Water when the plot needs it",
-    body: "The irrigation design compares a valid moisture reading with a crop-specific threshold. If the plot is dry enough, the pump feeds the nozzle. An invalid reading calls for a recheck.",
-    input: "Valid moisture reading",
-    output: "Water applied or skipped",
-  },
-  {
-    title: "Capture and review the pass",
-    body: "The mounted camera can support visual observation. The proposed dashboard brings field readings, task events and images together for operator review. Vision-based alerts are a future validation step.",
-    input: "Images, readings and task events",
-    output: "A field record for review",
-  },
-];
 
 const photos = [
   {
@@ -67,6 +38,10 @@ const moduleOptions = [...document.querySelectorAll("[data-module]")];
 const viewButtons = [...document.querySelectorAll("[data-view-control]")];
 const instructions = document.getElementById("model-instructions");
 const moduleNote = document.getElementById("module-note");
+const pinsHost = document.getElementById("model-pins");
+const pinsToggle = document.getElementById("pin-toggle");
+const fixedPins = new Set(["drive", "vision", "arm"]);
+const pins = new Map();
 let activeModule = "drive";
 let rover = null;
 let returnFocus;
@@ -77,11 +52,42 @@ function chooseModule(selection) {
     button.setAttribute("aria-pressed", String(button.dataset.module === selection));
   }
   moduleNote.textContent = modules[selection];
+  document.getElementById("hero-lab-link").dataset.labLink = selection;
+  for (const [name, pin] of pins) {
+    pin.classList.toggle("pin-selected", name === selection);
+    pin.setAttribute("aria-pressed", String(name === selection));
+  }
   rover?.setMode(selection);
 }
 
 for (const button of moduleOptions) {
-  button.addEventListener("click", () => chooseModule(button.dataset.module));
+  const { module: name } = button.dataset;
+  const pin = document.createElement("button");
+  pin.type = "button";
+  pin.className = "plot-pin";
+  pin.hidden = true;
+  pin.setAttribute("aria-pressed", String(name === activeModule));
+  const dot = document.createElement("span");
+  const label = document.createElement("b");
+  label.textContent = button.textContent;
+  pin.append(dot, label);
+  pin.addEventListener("click", () => chooseModule(name));
+  pinsHost.append(pin);
+  pins.set(name, pin);
+  button.addEventListener("click", () => chooseModule(name));
+}
+pinsToggle.addEventListener("click", () => {
+  pinsHost.hidden = !pinsHost.hidden;
+  pinsToggle.setAttribute("aria-pressed", String(!pinsHost.hidden));
+});
+
+function projectPin(id, x, y) {
+  const pin = pins.get(id);
+  const visible = fixedPins.has(id) || id === activeModule;
+  pin.hidden = !visible || x < 0.06 || x > 0.94 || y < 0.09 || y > 0.87;
+  pin.style.left = `${x * 100}%`;
+  pin.style.top = `${y * 100}%`;
+  pin.classList.toggle("pin-left", x > 0.73);
 }
 for (const button of viewButtons) {
   button.disabled = true;
@@ -95,7 +101,7 @@ for (const button of viewButtons) {
 async function loadRover() {
   try {
     const { initRover } = await import("./rover.js");
-    rover = initRover(modelElement);
+    rover = initRover(modelElement, { onProject: projectPin });
   } catch (error) {
     console.info("AgroNova 3D preview unavailable", error.message);
   }
@@ -104,47 +110,10 @@ async function loadRover() {
     return;
   }
   modelElement.classList.add("is-ready");
+  pinsHost.hidden = false;
+  pinsToggle.disabled = false;
   for (const button of viewButtons) button.disabled = false;
-  rover.setMode(activeModule);
-}
-
-const stepButtons = [...document.querySelectorAll("[data-step]")];
-const panel = document.getElementById("workflow-panel");
-const points = [...document.querySelectorAll(".plot-point")];
-const flowFields = {
-  title: document.getElementById("flow-title"),
-  body: document.getElementById("flow-body"),
-  input: document.getElementById("flow-input"),
-  output: document.getElementById("flow-output"),
-};
-const flowCount = document.getElementById("flow-count");
-
-function selectStep(index, focus = false) {
-  for (const [position, button] of stepButtons.entries()) {
-    const selected = position === index;
-    button.setAttribute("aria-selected", String(selected));
-    button.tabIndex = selected ? 0 : -1;
-    points[position].classList.toggle("is-current", selected);
-  }
-  const step = steps[index];
-  for (const [field, node] of Object.entries(flowFields)) node.textContent = step[field];
-  panel.setAttribute("aria-labelledby", stepButtons[index].id);
-  flowCount.textContent = `0${index + 1} / 0${steps.length}`;
-  if (focus) stepButtons[index].focus();
-}
-for (const [index, button] of stepButtons.entries()) {
-  button.addEventListener("click", () => selectStep(index));
-  button.addEventListener("keydown", (event) => {
-    const selected = {
-      ArrowDown: (index + 1) % steps.length,
-      ArrowUp: (index + steps.length - 1) % steps.length,
-      Home: 0,
-      End: steps.length - 1,
-    }[event.key];
-    if (selected === undefined) return;
-    event.preventDefault();
-    selectStep(selected, true);
-  });
+  if (activeModule !== "drive") rover.setMode(activeModule);
 }
 
 const dialog = document.getElementById("photo-dialog");

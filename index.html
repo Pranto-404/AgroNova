@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101611">
-  <meta name="description" content="Explore AgroNova, a modular precision agriculture robot prototype, in 3D. See the hardware, field workflow, and project roadmap.">
+  <meta name="description" content="Inspect AgroNova in 3D and run interactive field trials for navigation, soil sensing, seeding, irrigation, crop observation and tool actuation.">
   <meta property="og:title" content="AgroNova — Precision agriculture rover">
   <meta property="og:description" content="Explore the robot in 3D, follow its field workflow, and see how the prototype was built.">
   <link rel="icon" href="/media/agronova-mark.png" type="image/png">
@@ -16,7 +16,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="#top" aria-label="AgroNova home"><img src="/media/agronova-mark.png" alt="" width="32" height="32">AGRO<span>NOVA</span></a>
       <nav aria-label="Main navigation">
-        <a href="#rover">The rover</a><a href="#workflow">Field workflow</a><a href="#prototype">Prototype</a>
+        <a href="#rover">The rover</a><a href="#workflow">Field lab</a><a href="#systems">Systems</a><a href="#prototype">Prototype</a>
       </nav>
       <a class="header-link" href="/AgroNova_Showcase_Script.pdf" target="_blank" rel="noopener">Project brief <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a>
     </div>
@@ -29,17 +29,18 @@
           <h1 id="hero-title">ONE ROVER.<br><span>MANY FIELD<br class="hero-break"> TASKS.</span></h1>
           <p class="hero-description">AgroNova is a modular agricultural rover designed to bring soil monitoring, seed placement, irrigation and crop observation onto one platform.</p>
           <div class="hero-actions">
-            <a class="button primary" href="#workflow">Explore the workflow <span class="ui-arrow arrow-se" aria-hidden="true"></span></a>
+            <a class="button primary" href="#workflow">Open the field lab <span class="ui-arrow arrow-se" aria-hidden="true"></span></a>
             <a class="text-link" href="#prototype">See the real build <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <div class="rover-frame" id="viewer">
           <div class="frame-title"><span></span> AGRO<span class="frame-nova">NOVA</span> <i></i> 3D MODEL</div>
-          <div class="frame-index" aria-hidden="true">INTERACTIVE VIEW</div>
+          <button type="button" class="frame-index pin-toggle" id="pin-toggle" aria-pressed="true" disabled>Part labels</button>
           <div class="orbit-lines" aria-hidden="true"><i></i><i></i><i></i></div>
           <div id="rover-model" aria-describedby="model-instructions">
             <img class="rover-poster" src="/media/rover-prototype.webp" alt="AgroNova prototype with a metal chassis, wheels, camera and a green robotic arm">
           </div>
+          <div id="model-pins" class="model-pins" hidden></div>
           <div class="viewer-tools">
             <span id="model-instructions">Drag to orbit · Use + / − to zoom</span>
             <div class="view-buttons" aria-label="3D camera controls">
@@ -59,36 +60,101 @@
             <button type="button" data-module="seed" aria-pressed="false">Seeding</button>
             <button type="button" data-module="water" aria-pressed="false">Irrigation</button>
             <button type="button" data-module="vision" aria-pressed="false">Vision</button>
+            <button type="button" data-module="arm" aria-pressed="false">Tool arm</button>
+            <button type="button" data-module="log" aria-pressed="false">Controller</button>
           </div>
-          <p class="module-note" id="module-note" aria-live="polite">The four-wheel metal chassis carries the electronics, camera and tool mounts.</p>
+          <div class="module-summary"><p class="module-note" id="module-note" aria-live="polite">The four-wheel metal chassis carries the electronics, camera and tool mounts.</p><a id="hero-lab-link" class="text-link" data-lab-link="drive" href="#workflow">Test this system <span aria-hidden="true">→</span></a></div>
         </div>
       </div>
     </section>
 
     <section class="workflow section" id="workflow" aria-labelledby="workflow-title">
       <div class="wrap">
-        <div class="heading-row">
-          <div><p class="eyebrow"><span class="rule-mark"></span> Field workflow</p><h2 id="workflow-title">FROM SOIL<br>TO FIELD LOG</h2></div>
-          <p>Follow a sample field pass from site selection to the dashboard. Select a step to see its inputs, actions and outputs.</p>
+        <div class="heading-row lab-heading">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Interactive field lab</p><h2 id="workflow-title">PUT THE ROVER<br>TO WORK<span>.</span></h2></div>
+          <p>Pick an operation, change its inputs and run a field trial. Follow the moving parts, scrub through the sequence and check the result in the field log.</p>
         </div>
-        <div class="workflow-grid">
-          <div class="step-list" id="step-list" role="tablist" aria-label="Field workflow steps" aria-orientation="vertical">
-            <button type="button" id="step-0" role="tab" aria-selected="true" aria-controls="workflow-panel" data-step="0"><span>01</span> Scout the plot <i class="ui-arrow arrow-ne" aria-hidden="true"></i></button>
-            <button type="button" id="step-1" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-step="1"><span>02</span> Read the soil <i class="ui-arrow arrow-ne" aria-hidden="true"></i></button>
-            <button type="button" id="step-2" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-step="2"><span>03</span> Drill and sow <i class="ui-arrow arrow-ne" aria-hidden="true"></i></button>
-            <button type="button" id="step-3" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-step="3"><span>04</span> Apply water <i class="ui-arrow arrow-ne" aria-hidden="true"></i></button>
-            <button type="button" id="step-4" role="tab" aria-selected="false" aria-controls="workflow-panel" tabindex="-1" data-step="4"><span>05</span> Observe and log <i class="ui-arrow arrow-ne" aria-hidden="true"></i></button>
+        <div class="lab-console">
+          <nav class="lab-tabs" id="lab-tabs" role="tablist" aria-label="Field operations"></nav>
+          <div id="lab-panel" class="lab-panel" role="tabpanel">
+            <div class="lab-screen">
+              <div class="lab-screen-head"><div><span class="screen-status"></span> <span id="lab-mode">Navigation</span></div><span>SIMULATION</span></div>
+              <div class="lab-viewport" id="lab-viewport">
+                <div id="lab-model" aria-describedby="lab-instructions">
+                  <img class="rover-poster" src="/media/rover-prototype.webp" alt="AgroNova hardware prototype" loading="lazy">
+                </div>
+                <button type="button" id="lab-marker" class="plot-pin lab-pin" title="Jump to component action" hidden><span aria-hidden="true"></span><b></b></button>
+                <div class="lab-stage"><span id="lab-step-count">01 / 04</span><strong id="lab-stage">Plan</strong></div>
+                <p class="lab-scene-hint" id="lab-instructions">Drag to orbit · Use + / − to zoom</p>
+                <div class="view-buttons lab-view-buttons" aria-label="Field view camera controls">
+                  <button type="button" data-lab-view="left" aria-label="Orbit field view left">↶</button>
+                  <button type="button" data-lab-view="right" aria-label="Orbit field view right">↷</button>
+                  <button type="button" data-lab-view="out" aria-label="Zoom field view out">−</button>
+                  <button type="button" data-lab-view="in" aria-label="Zoom field view in">+</button>
+                  <button type="button" data-lab-view="reset" aria-label="Reset field camera">⟲</button>
+                </div>
+              </div>
+              <div class="lab-playback">
+                <div class="lab-transport">
+                  <button type="button" class="lab-run" id="lab-play"><span class="lab-play-icon" aria-hidden="true"></span> <span id="lab-play-text">Run trial</span></button>
+                  <button type="button" class="lab-reset" id="lab-reset" aria-label="Reset trial" title="Reset trial">⟲</button>
+                  <input type="range" id="lab-scrub" min="0" max="400" step="1" value="0" aria-label="Trial timeline" aria-describedby="lab-stage">
+                  <output id="lab-clock" for="lab-scrub">0.0 / 6.4s</output>
+                </div>
+                <div class="lab-keyframes" id="lab-keyframes" role="group" aria-label="Trial checkpoints"></div>
+              </div>
+            </div>
+            <aside class="lab-instrument" aria-label="Operation details">
+              <p class="lab-evidence" id="lab-evidence">Prototype chassis · Navigation concept</p>
+              <h3 id="lab-title">Move down a field lane</h3>
+              <p class="lab-detail" id="lab-detail"></p>
+              <fieldset class="lab-controls" id="lab-controls"><legend id="lab-control-label">Scenario controls</legend><div id="lab-choices"></div></fieldset>
+              <label class="lab-threshold" id="lab-threshold-control" hidden>Moisture threshold <output id="lab-threshold-value" for="lab-threshold">35%</output><input id="lab-threshold" type="range" min="15" max="55" value="35"></label>
+              <div class="lab-checkpoint">
+                <span class="lab-small">Current action</span>
+                <h4 id="lab-checkpoint-title"></h4>
+                <p id="lab-checkpoint-description"></p>
+              </div>
+              <dl class="lab-readout"><div><dt>Input</dt><dd id="lab-input"></dd></div><div><dt>Output</dt><dd id="lab-output"></dd></div><div><dt>Hardware involved</dt><dd id="lab-hardware"></dd></div></dl>
+              <p class="lab-trace" id="lab-trace"></p>
+              <p class="lab-result" id="lab-result" aria-live="polite" data-tone="idle"></p>
+            </aside>
           </div>
-          <div class="workflow-display" id="workflow-panel" role="tabpanel" aria-labelledby="step-0" tabindex="0">
-            <div class="workflow-display-top"><span>FIELD PASS</span><span id="flow-count">01 / 05</span></div>
-            <div class="field-map" aria-hidden="true">
-              <div class="field-plot" id="field-plot"><div class="field-path"></div><div class="plot-point is-current"></div><div class="plot-point"></div><div class="plot-point"></div><div class="plot-point"></div><div class="plot-point"></div></div>
-              <span class="map-label">Illustrative route</span>
+          <details class="session" id="session">
+            <summary><span>Session field log</span><span id="session-count">0 events</span></summary>
+            <div class="session-body">
+              <p>Completed trials appear here with their simulated inputs and outcomes.</p>
+              <div class="session-table" role="region" aria-label="Field log records">
+                <table><thead><tr><th scope="col">Operation</th><th scope="col">Input</th><th scope="col">Result</th></tr></thead><tbody id="session-rows"><tr><td colspan="3">Run a trial to add a record.</td></tr></tbody></table>
+              </div>
+              <div class="session-actions"><button id="session-download" type="button" disabled>Download CSV</button><button id="session-clear" type="button" disabled>Clear session</button></div>
             </div>
-            <div class="flow-content">
-              <div><h3 id="flow-title">Pick the next working area</h3><p id="flow-body">The operator identifies a row and positions the rover for a sample pass. A GPS-mapped route and autonomous navigation are planned additions.</p></div>
-              <dl class="flow-data"><div><dt>Input</dt><dd id="flow-input">Operator-selected row</dd></div><div><dt>Output</dt><dd id="flow-output">Working location</dd></div></dl>
-            </div>
+          </details>
+        </div>
+        <noscript><p class="noscript-note">Enable JavaScript to run field trials and inspect the 3D models. The project brief contains the workflow and component descriptions.</p></noscript>
+      </div>
+    </section>
+
+    <section class="systems section" id="systems" aria-labelledby="systems-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> System breakdown</p><h2 id="systems-title">INSIDE THE<br>PLATFORM<span>.</span></h2></div>
+          <p>Inspect each subsystem to see its components, the signal path and what needs to be measured on the physical rover.</p>
+        </div>
+        <div class="system-flow" aria-label="System signal path">
+          <button type="button" class="system-flow-node" data-system-jump="1"><span>Sense</span><strong>Field inputs</strong><small>Probe, ambient sensors and camera</small></button>
+          <button type="button" class="system-flow-node" data-system-jump="6"><span>Decide</span><strong>Controller</strong><small>Checks readings and commands</small></button>
+          <button type="button" class="system-flow-node" data-system-jump="2"><span>Act</span><strong>Tool output</strong><small>Motors, drill, arm and liquid delivery</small></button>
+          <button type="button" class="system-flow-node" data-system-jump="6"><span>Record</span><strong>Field log</strong><small>Measurements, events and outcomes</small></button>
+        </div>
+        <div class="systems-browser">
+          <div class="systems-nav" id="systems-nav" role="tablist" aria-label="Subsystems" aria-orientation="vertical"></div>
+          <div class="systems-detail" id="systems-detail" role="tabpanel" tabindex="0">
+            <p class="lab-evidence" id="system-type">Prototype hardware</p>
+            <h3 id="system-title">Mobility platform</h3>
+            <p id="system-description"></p>
+            <dl><div><dt>Components</dt><dd id="system-components"></dd></div><div><dt>Signal path</dt><dd id="system-signal"></dd></div><div><dt>Field validation</dt><dd id="system-verify"></dd></div></dl>
+            <a class="text-link" id="system-lab-link" data-lab-link="drive" href="#workflow">Try this in the field lab <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </div>
