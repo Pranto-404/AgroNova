@@ -1,4 +1,5 @@
 import { defaultSettings, getTrial, operations, systems } from "./operations.js";
+import { sourceLabels, specifications } from "./engineering-data.js";
 
 const element = id => document.getElementById(id);
 const marker = element("lab-marker");
@@ -253,6 +254,23 @@ function selectSystem(index) {
   element("system-signal").textContent = system.flow;
   element("system-verify").textContent = system.verify;
   element("system-lab-link").dataset.labLink = system.operation;
+  element("system-measure-link").dataset.measureLink = system.operation;
+  element("system-spec-list").replaceChildren(...specifications[system.operation].map(([part, value, source, note]) => {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = part;
+    const reading = document.createElement("span");
+    reading.className = "spec-value";
+    reading.textContent = value;
+    const status = document.createElement("span");
+    status.className = "spec-source";
+    status.dataset.source = source;
+    status.textContent = sourceLabels[source];
+    const explanation = document.createElement("p");
+    explanation.textContent = note;
+    item.append(name, reading, status, explanation);
+    return item;
+  }));
 }
 
 function updateMarker(id, x, y) {

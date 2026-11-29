@@ -10,16 +10,17 @@
   <link rel="icon" href="/media/agronova-mark.png" type="image/png">
   <title>AgroNova — Precision Agriculture Rover</title>
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header" id="top">
+  <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#top" aria-label="AgroNova home"><img src="/media/agronova-mark.png" alt="" width="32" height="32">AGRO<span>NOVA</span></a>
-      <nav aria-label="Main navigation">
-        <a href="#rover">The rover</a><a href="#workflow">Field lab</a><a href="#systems">Systems</a><a href="#prototype">Prototype</a>
+      <nav id="site-nav" aria-label="Main navigation">
+        <a href="#rover" aria-current="location">Rover</a><a href="#overview">Overview</a><a href="#workflow">Field lab</a><a href="#systems">Systems</a><a href="#measurements">Metrics</a><a href="#prototype">Build</a>
       </nav>
-      <a class="header-link" href="/AgroNova_Showcase_Script.pdf" target="_blank" rel="noopener">Project brief <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a>
+      <a class="header-link" href="#workflow">Enter field lab <span class="ui-arrow arrow-se" aria-hidden="true"></span></a>
     </div>
+    <div class="nav-progress" aria-hidden="true"></div>
   </header>
   <main id="main">
     <section class="hero" id="rover" aria-labelledby="hero-title">
@@ -30,7 +31,7 @@
           <p class="hero-description">AgroNova is a modular agricultural rover designed to bring soil monitoring, seed placement, irrigation and crop observation onto one platform.</p>
           <div class="hero-actions">
             <a class="button primary" href="#workflow">Open the field lab <span class="ui-arrow arrow-se" aria-hidden="true"></span></a>
-            <a class="text-link" href="#prototype">See the real build <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="#overview">Read the project brief <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <div class="rover-frame" id="viewer">
@@ -64,6 +65,39 @@
             <button type="button" data-module="log" aria-pressed="false">Controller</button>
           </div>
           <div class="module-summary"><p class="module-note" id="module-note" aria-live="polite">The four-wheel metal chassis carries the electronics, camera and tool mounts.</p><a id="hero-lab-link" class="text-link" data-lab-link="drive" href="#workflow">Test this system <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="project-brief section" id="overview" aria-labelledby="overview-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Project brief</p><h2 id="overview-title">PRECISION FARMING<br>ON ONE PLATFORM<span>.</span></h2></div>
+          <p>AgroNova brings field sensing, planting, liquid delivery and crop observation together on a modular rover for small and medium-scale farms.</p>
+        </div>
+        <div class="brief-grid">
+          <article class="brief-abstract">
+            <h3>Project abstract</h3>
+            <p>AgroNova is a precision agriculture robot prototype designed for automated seeding, soil monitoring, moisture-based irrigation, targeted weed removal and crop health management. Its proposed sensor suite records soil moisture, nitrogen, phosphorus and potassium (NPK), along with air temperature and humidity. A drill and seed dispenser are designed to place seed consistently, while a pump and nozzle apply water when the soil reading calls for it.</p>
+            <p>The mounted camera supports field observation. AI-assisted crop disease and weed detection, crop health alerts and targeted removal are intended capabilities that require validation. The connected design logs field readings and tool events for remote monitoring and control through a web dashboard and mobile application.</p>
+            <div class="brief-anchors"><a class="text-link" href="#systems">Technical breakdown <span aria-hidden="true">→</span></a><a class="text-link" href="#measurements">Measurement methods <span aria-hidden="true">→</span></a></div>
+          </article>
+          <article class="brief-objectives">
+            <h3>Project objectives</h3>
+            <ul>
+              <li><strong>Monitor a working plot.</strong> Combine sensors, camera input and a controller for real-time monitoring, with GPS mapping and autonomous navigation as development goals.</li>
+              <li><strong>Make input use more precise.</strong> Use soil moisture, NPK, temperature and humidity to guide irrigation, fertilization and pesticide application.</li>
+              <li><strong>Support crop care.</strong> Develop camera-based disease and weed detection, early alerts and targeted actions to reduce repetitive work and improve field management.</li>
+            </ul>
+          </article>
+          <article class="brief-card">
+            <h3>Innovation and novelty</h3>
+            <p>One chassis carries the sensing, drill-and-dispense, crop observation and liquid delivery systems. The same controller links their readings and outcomes to a field log, while the modular tool mounts and IoT design leave room for remote control, GPS-based mapping, autonomous routes, AI-assisted weed detection and variable-rate spraying.</p>
+          </article>
+          <article class="brief-card">
+            <h3>Expected impact</h3>
+            <p>The design aims to reduce repetitive labor, improve planting consistency, support earlier crop observation and use water, fertilizer and other agricultural inputs more selectively. The project targets a practical, scalable and cost-effective platform for small and medium-scale farms. These outcomes need comparative field measurements.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -131,7 +165,7 @@
             </div>
           </details>
         </div>
-        <noscript><p class="noscript-note">Enable JavaScript to run field trials and inspect the 3D models. The project brief contains the workflow and component descriptions.</p></noscript>
+        <noscript><p class="noscript-note">Enable JavaScript to run field trials and inspect the 3D models. The <a href="#overview">project brief</a> and <a href="#systems">technical sequence</a> are available on this page.</p></noscript>
       </div>
     </section>
 
@@ -154,9 +188,76 @@
             <h3 id="system-title">Mobility platform</h3>
             <p id="system-description"></p>
             <dl><div><dt>Components</dt><dd id="system-components"></dd></div><div><dt>Signal path</dt><dd id="system-signal"></dd></div><div><dt>Field validation</dt><dd id="system-verify"></dd></div></dl>
-            <a class="text-link" id="system-lab-link" data-lab-link="drive" href="#workflow">Try this in the field lab <span aria-hidden="true">→</span></a>
+            <div class="system-specs">
+              <h4>Parts and specifications</h4>
+              <ul id="system-spec-list"></ul>
+            </div>
+            <div class="system-actions">
+              <a class="text-link" id="system-lab-link" data-lab-link="drive" href="#workflow">Try this in the field lab <span aria-hidden="true">→</span></a>
+              <a class="text-link" id="system-measure-link" data-measure-link="drive" href="#measurements">Measure this subsystem <span aria-hidden="true">→</span></a>
+            </div>
           </div>
         </div>
+        <div class="sequence" aria-labelledby="sequence-title">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Operating logic</p><h3 id="sequence-title">A field pass, from command to record.</h3><p>Follow the planned inputs, operating checks and tool commands behind the 3D examples.</p></div>
+          <div class="sequence-steps">
+            <details open><summary>Set up the plot</summary><p>Choose a plot point, task and operating settings. Check the route and tool clearance. Working locations are operator-selected in the demo. GPS field mapping and autonomous navigation are development goals.</p></details>
+            <details><summary>Sample and validate the inputs</summary><p>Associate the soil and ambient readings with a plot point, timestamp and unit. Check that the relevant reading is present and valid. An unavailable moisture reading requests a new sample before watering. An obstructed route stops travel.</p></details>
+            <details><summary>Enable and actuate the tool</summary><p>Check that the chassis is parked and the tool is ready. The seeding sequence opens the soil, retracts the drill and releases a seed dose. The irrigation controller compares moisture with a set threshold before enabling the pump. The arm requires operator confirmation of the target.</p></details>
+            <details><summary>Handle pauses, faults and retries</summary><p>The proposed control logic pauses on a blocked route, disconnected input, connection loss or an equipment fault. It records the reason and restores the relevant tool to a safe state before the operator retries. A command, a confirmed action and an uncertain outcome are recorded separately.</p></details>
+            <details><summary>Record and review the pass</summary><p>The proposed dashboard stores a run ID, plot point, timestamp, readings with units, command, result, skip or error reason and optional photo. With GPS added, the log can also identify the location source. The camera supports observation while planned AI alerts require labeled field validation.</p></details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="measurements section" id="measurements" aria-labelledby="measurements-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Engineering measurements</p><h2 id="measurements-title">HOW PERFORMANCE<br>IS MEASURED<span>.</span></h2></div>
+          <p>Explore the test method, units and formula for each module. Try a clearly labeled worked example, or enter your own trial values to calculate the result.</p>
+        </div>
+        <div class="measurement-ledger" aria-label="Status of project measurements">
+          <div><span>Visible in photos</span><strong>Four wheels</strong><p>Metal chassis, camera and articulated tool mount.</p></div>
+          <div><span>Concept board</span><strong>6 V DC</strong><p>Label for the yellow gear motor in the concept. The installed rating is unconfirmed.</p></div>
+          <div><span>Simulator settings</span><strong>2 / 4 cm</strong><p>Example seeding depths. Moisture cases use 24% and 46%, with a 35% default threshold.</p></div>
+          <div><span>Physical trials</span><strong>Measurements pending</strong><p>The supplied material gives no measured dimensions, capacity, field accuracy or savings.</p></div>
+        </div>
+        <div class="measure-console">
+          <div class="measure-controls">
+            <h3>Run a calculation</h3>
+            <label for="measure-module">Subsystem</label>
+            <select id="measure-module"></select>
+            <label for="measure-metric">Measurement</label>
+            <select id="measure-metric"></select>
+            <form id="measure-form" novalidate aria-label="Measurement inputs">
+              <div class="measure-inputs">
+                <label id="measure-a-label" for="measure-a"><span></span><input id="measure-a" type="number" min="0" inputmode="decimal" step="any"></label>
+                <label id="measure-b-label" for="measure-b"><span></span><input id="measure-b" type="number" min="0" inputmode="decimal" step="any"></label>
+              </div>
+              <div class="measure-actions">
+                <button type="button" class="measure-example" id="measure-example">Load example</button>
+                <button type="button" id="measure-clear">Clear values</button>
+              </div>
+            </form>
+          </div>
+          <div class="measure-result-panel">
+            <span class="lab-evidence" id="measure-source">Worked example</span>
+            <h3 id="measure-name">Route completion</h3>
+            <output id="measure-value" for="measure-a measure-b" aria-live="polite">—</output>
+            <meter id="measure-meter" min="0" max="100" value="0" hidden aria-label="Calculated share of 100 percent"></meter>
+            <p id="measure-feedback"></p>
+            <dl class="measure-method">
+              <div><dt>Formula</dt><dd id="measure-formula"></dd></div>
+              <div><dt>What to record</dt><dd id="measure-protocol"></dd></div>
+            </dl>
+          </div>
+        </div>
+        <details class="measure-notes">
+          <summary>Field trial reporting checklist</summary>
+          <p>Keep the trial date, plot area, crop or seed type, soil condition, tool settings, trial count and baseline with each result. Report successful and total trials alongside any percentage. Compare equal areas and test periods for claims about water, liquid inputs or labor.</p>
+        </details>
+        <noscript><p class="noscript-note">Turn on JavaScript to use the measurement calculator. The values identified in the supplied materials are listed above.</p></noscript>
       </div>
     </section>
 
@@ -183,7 +284,7 @@
     </section>
 
     <section class="closing">
-      <div class="wrap closing-inner"><div><p class="eyebrow"><span class="rule-mark"></span> Project documentation</p><h2>AGRONOVA</h2><p>Read the build details, field sequence and showcase script.</p></div><a class="button primary" href="/AgroNova_Showcase_Script.pdf" target="_blank" rel="noopener">Open the project brief <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a></div>
+      <div class="wrap closing-inner"><div><p class="eyebrow"><span class="rule-mark"></span> Project documentation</p><h2>AGRONOVA</h2><p>Review the project objectives or explore the rover’s technical measurements.</p></div><a class="button primary" href="#overview">Back to project overview <span aria-hidden="true">↑</span></a></div>
     </section>
   </main>
   <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="#top"><img src="/media/agronova-mark.png" alt="" width="29" height="29">AGRO<span>NOVA</span></a><p>Modular precision agriculture rover</p><a href="#top" class="text-link">Back to top <span aria-hidden="true">↑</span></a></div></footer>

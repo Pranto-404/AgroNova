@@ -3,7 +3,9 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import "./lab.css";
+import "./engineering.css";
 import "./lab.js";
+import "./engineering.js";
 
 const modules = {
   drive: "The four-wheel metal chassis carries the electronics, camera and tool mounts.",
