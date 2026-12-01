@@ -122,7 +122,7 @@ export function createAgroMonitorSim(handlers, { timeoutMs = 1200 } = {}) {
 
   function state() {
     return {
-      kind: "agromonitor", id: "demo", fw: "AgroNova 2.2 (demo)", ip: "192.168.1.77", host: "192.168.4.1", ssid: "Demo Wi-Fi",
+      kind: "agromonitor", id: "demo", fw: "AgroMonitor 2.2 (demo)", ip: "192.168.1.77", host: "192.168.4.1", ssid: "Demo Wi-Fi",
       rssi: -55 - Math.round(Math.random() * 6), up: Math.round((Date.now() - start) / 1000),
       ar: sim.armed ? 1 : 0, sw: sim.srcWeb ? 1 : 0, rc: sim.rc ? 1 : 0, on: sim.active ? 1 : 0, m: sim.sel.mode,
       sd: sim.seed ? 1 : 0, w: sim.water ? 1 : 0, ds: sim.active && sim.sel.mode === 2 ? drillSpeed(sim.sel.drill) : 0,

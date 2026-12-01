@@ -54,12 +54,12 @@
           <form id="form-local" class="connect-form" data-panel="local" hidden>
             <label>Robot IP <input id="robot-host" spellcheck="false" inputmode="url" placeholder="192.168.4.1" value="192.168.4.1"></label>
             <button type="submit" class="dash-btn primary" id="local-connect">Connect</button>
-            <p class="form-hint" id="local-hint">Connect your phone or laptop to the robot's Wi-Fi <b>AgroNova</b> (password <code>12345678</code>), type the robot's IP and press Connect. The robot's own control panel opens with every control. On the robot hotspot the IP is <code>192.168.4.1</code>. This works without internet. To use this website over the internet instead, see step 2 of the setup guide below.</p>
+            <p class="form-hint" id="local-hint">Connect your phone or laptop to the robot's Wi-Fi <b>AgroMonitor</b> (password <code>12345678</code>), type the robot's IP and press Connect. The robot's own control panel opens with every control. On the robot hotspot the IP is <code>192.168.4.1</code>. This works without internet. To use this website over the internet instead, see step 2 of the setup guide below.</p>
           </form>
 
           <div class="connect-form" data-panel="demo" hidden>
-            <p class="form-hint">Runs a simulated robot inside your browser so you can practise every control before the real robot is online. <b>AgroNova rover</b> is your current robot (RC + website). <b>Sensor rover</b> shows the full sensor version.</p>
-            <div class="btn-row"><button type="button" class="dash-btn primary" id="demo-am">AgroNova rover demo</button><button type="button" class="dash-btn" id="demo-start">Sensor rover demo</button></div>
+            <p class="form-hint">Runs a simulated robot inside your browser so you can practise every control before the real robot is online. <b>AgroMonitor</b> is your current rover (RC + website). <b>Sensor rover</b> shows the full sensor version.</p>
+            <div class="btn-row"><button type="button" class="dash-btn primary" id="demo-am">AgroMonitor demo</button><button type="button" class="dash-btn" id="demo-start">Sensor rover demo</button></div>
           </div>
 
           <div class="connect-foot">
@@ -81,7 +81,7 @@
           <div><dt>Last update</dt><dd data-fact="seen">—</dd></div>
         </dl>
 
-        <section class="am-console" id="am-console" aria-label="AgroNova rover controls" hidden>
+        <section class="am-console" id="am-console" aria-label="AgroMonitor controls" hidden>
           <dl class="robot-facts am-facts">
             <div><dt>Command authority</dt><dd id="am-auth">—</dd></div>
             <div><dt>RC remote</dt><dd id="am-rc">—</dd></div>
@@ -253,8 +253,8 @@
           <p>About 15 minutes, once. After this the robot rejoins the internet and the website by itself every time it powers on.</p>
         </div>
         <ol class="guide-steps">
-          <li><h3>Upload the firmware</h3><p>Open the AgroNova rover firmware (<code>.ino</code>, your robot's own code with the website link added) in Arduino IDE. Install <b>PubSubClient</b> and <b>ArduinoJson</b> from Library Manager, pick <b>ESP32 Dev Module</b> and upload. Pins and the RC logic are unchanged.</p></li>
-          <li><h3>Give it internet, once</h3><p>Join the robot hotspot <b>AgroNova</b> (password <code>12345678</code>) and open <code>http://192.168.4.1/wifi</code>. Type your router's or a second phone's hotspot name and password and press <b>Save and connect</b>. The AgroNova hotspot stays on.</p></li>
+          <li><h3>Upload the firmware</h3><p>Open <code>firmware/AgroMonitor/AgroMonitor.ino</code> (your robot's own code with the website link added) in Arduino IDE. Install <b>PubSubClient</b> and <b>ArduinoJson</b> from Library Manager, pick <b>ESP32 Dev Module</b> and upload. Pins and the RC logic are unchanged.</p></li>
+          <li><h3>Give it internet, once</h3><p>Join the robot hotspot <b>AgroMonitor</b> (password <code>12345678</code>) and open <code>http://192.168.4.1/wifi</code>. Type your router's or a second phone's hotspot name and password and press <b>Save and connect</b>. The AgroMonitor hotspot stays on.</p></li>
           <li><h3>Open the website link</h3><p>When that page says <b>Online</b>, press <b>Copy link</b>. Switch your phone back to mobile data or your Wi-Fi and open the link. This page opens already paired. Bookmark it. It now works from anywhere.</p></li>
           <li><h3>Drive from the website</h3><p>Turn the RC remote on. Choose <b>WEBSITE</b>, press <b>ARM WEBSITE</b>, then use DRIVE, FARM and ARM. The remote stays the master: switch it off and the rover stops.</p></li>
           <li><h3>Connect the camera</h3><p>Run the camera bridge on a laptop on the same Wi-Fi as the camera (<code>tools/camera-bridge</code>). Paste its https address in the Camera box. From then on the camera appears automatically in this browser.</p></li>
