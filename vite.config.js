@@ -12,6 +12,8 @@ export default defineConfig({
         technology: page("technology.html"),
         team: page("team.html"),
         achievements: page("achievements.html"),
+        explore: page("explore.html"),
+        connect: page("connect.html"),
       },
     },
   },

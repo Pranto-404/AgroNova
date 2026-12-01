@@ -4,6 +4,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import "./pages.css";
 import "./dashboard.css";
+import "./theme.css";
 import {
   AM_MODES, AM_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, amFrame, cameraPlan, makeCommand, mixDrive,
   normalizeId, normalizeKey, isRobotId, isRobotKey, parsePairing, validateCommand,
