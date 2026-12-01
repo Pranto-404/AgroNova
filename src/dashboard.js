@@ -96,22 +96,24 @@ $("form-online").addEventListener("submit", event => {
   start(createMqttTransport({ id, key, broker, username, password }, handlers));
 });
 
+// Robot IP mode. Browsers do not let an https:// page talk to a local http://
+// address, so on the live site "Connect" opens the robot's own panel (served by
+// the robot itself, like the old "Enter your IP" page). On an http:// page the
+// dashboard connects in place.
 $("form-local").addEventListener("submit", event => {
   event.preventDefault();
-  const host = $("robot-host").value.trim() || "agronova.local";
+  const host = $("robot-host").value.trim().replace(/\/+$/, "") || "192.168.4.1";
   store.set("local", { host });
-  start(createLocalTransport({ host, key: store.get("online")?.key }, handlers));
-});
-$("open-panel").addEventListener("click", () => {
-  const host = $("robot-host").value.trim() || "agronova.local";
-  store.set("local", { host });
-  window.open(/^https?:\/\//.test(host) ? host : `http://${host}`, "_blank", "noopener");
+  if (location.protocol === "http:") {
+    start(createLocalTransport({ host, key: store.get("online")?.key }, handlers));
+    return;
+  }
+  const url = /^https?:\/\//.test(host) ? host : `http://${host}`;
+  setLink("idle", `Opened the robot panel at ${url} in a new tab.`);
+  if (!window.open(url, "_blank")) location.href = url;
 });
 $("demo-start").addEventListener("click", () => start(createDemoTransport({}, handlers)));
 
-if (location.protocol === "https:") {
-  $("local-connect").title = "Only available when this page is opened over http://";
-}
 
 // ---------- commands ----------
 const names = {
@@ -463,6 +465,8 @@ if (pairing) {
   if (pairing.broker !== DEFAULT_BROKER) $("robot-broker").value = pairing.broker;
   log("ok", `Pairing link received for robot ${pairing.id}. Saved in this browser.`);
   $("form-online").requestSubmit();
+} else if (location.hash === "#ip") {
+  chooseMode("local");
 } else if (location.hash === "#demo") {
   chooseMode("demo");
   $("demo-start").click();

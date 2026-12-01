@@ -34,7 +34,7 @@
         <div class="connect-card">
           <div class="mode-tabs" role="tablist" aria-label="Connection mode">
             <button type="button" role="tab" data-mode="online" aria-selected="true">Online <small>anywhere, via internet</small></button>
-            <button type="button" role="tab" data-mode="local" aria-selected="false">Same Wi-Fi <small>direct, no internet</small></button>
+            <button type="button" role="tab" data-mode="local" aria-selected="false">Robot IP <small>type IP, connect</small></button>
             <button type="button" role="tab" data-mode="demo" aria-selected="false">Demo <small>try without robot</small></button>
           </div>
 
@@ -52,10 +52,9 @@
           </form>
 
           <form id="form-local" class="connect-form" data-panel="local" hidden>
-            <label>Robot address <input id="robot-host" spellcheck="false" placeholder="agronova.local, 192.168.4.1 or 192.168.1.50" value="agronova.local"></label>
-            <button type="button" class="dash-btn primary" id="open-panel">Open robot's own panel</button>
-            <button type="submit" class="dash-btn" id="local-connect">Connect here</button>
-            <p class="form-hint" id="local-hint">Your phone or laptop must be on the same Wi-Fi as the robot. On the robot hotspot <b>agromonitor</b>, use <code>192.168.4.1</code>. The robot's own panel works with no internet at all. "Connect here" works when this page is opened over http (for example <code>npm run dev</code> on a laptop).</p>
+            <label>Robot IP <input id="robot-host" spellcheck="false" inputmode="url" placeholder="192.168.4.1" value="192.168.4.1"></label>
+            <button type="submit" class="dash-btn primary" id="local-connect">Connect</button>
+            <p class="form-hint" id="local-hint">Connect your phone or laptop to the robot's Wi-Fi <b>agromonitor</b> (password <code>12345678</code>), type the robot's IP and press Connect. The robot's control panel opens with live sensors and every control. On the robot hotspot the IP is <code>192.168.4.1</code>. On your home Wi-Fi use the IP shown on the robot's LCD or <code>agronova.local</code>. This works without internet.</p>
           </form>
 
           <div class="connect-form" data-panel="demo" hidden>

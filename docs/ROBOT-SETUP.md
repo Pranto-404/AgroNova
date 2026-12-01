@@ -13,7 +13,7 @@ When this is done, you turn the robot on and everything connects by itself: sens
   Laptop on robot Wi-Fi: go2rtc + cloudflared ──► camera ───┘ (address saved on the robot)
 ```
 
-- **Same Wi-Fi:** the robot serves its own control panel at `http://agronova.local`. It is the fastest way and needs no internet. (This replaces the old "Enter your IP" page.)
+- **Robot IP:** on Mission Control, choose **Robot IP**, type `192.168.4.1` (on the agromonitor hotspot) or the IP on the LCD, and press **Connect**. The robot's own control panel opens. It is the fastest way and needs no internet, like the old "Enter your IP" page. Shortcut: `/dashboard.html#ip`.
 - **Online:** the robot and the website both connect to a free cloud MQTT broker. Commands are signed with a secret **robot key**, so nobody else can drive your robot even though the broker is public.
 - **Compared with the earlier AgroRover:** its workflow chart sends sensor data ESP32 → Firebase Realtime Database → web dashboard, drives the arm and wheels with an FS-i6 RC remote, and sends the camera to a Raspberry Pi. AgroNova keeps the same idea (ESP32 → cloud → website) but uses a free MQTT broker, so it needs no Firebase project or keys and carries control commands as well as data. The FS-i6 remote can stay as a manual backup.
 - **Demo:** Mission Control has a simulated robot, so you can practise before the hardware is ready (`/dashboard.html#demo`).
