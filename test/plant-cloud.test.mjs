@@ -66,3 +66,26 @@ test("handler: status, origin and input checks", async () => {
   assert.equal(res.code, 400);
   process.env = old;
 });
+
+test("Gemini falls back to another model when busy", async (t) => {
+  const { geminiReport, modelOrder } = await import("../server/plant-cloud.mjs");
+  assert.deepEqual(modelOrder("gemini-flash-latest"), ["gemini-flash-latest", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"]);
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    seen.push(String(url));
+    if (seen.length < 3) return new Response("busy", { status: 503 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"is_plant":true,"disease_en":"Late blight","spots":[],"people":[]}' }] } }] }));
+  });
+  const g = await geminiReport("AAAA", "Tomato", null, null, "K", "gemini-flash-latest");
+  assert.equal(g.disease_en, "Late blight");
+  assert.equal(g.model, "gemini-flash-lite-latest");
+  assert.equal(seen.length, 3);
+});
+
+test("Gemini bad key is not retried", async (t) => {
+  const { geminiReport } = await import("../server/plant-cloud.mjs");
+  let n = 0;
+  t.mock.method(globalThis, "fetch", async () => { n++; return new Response("no", { status: 403 }); });
+  await assert.rejects(geminiReport("AAAA", "x", null, null, "K", "gemini-flash-latest"), /403/);
+  assert.equal(n, 1);
+});
