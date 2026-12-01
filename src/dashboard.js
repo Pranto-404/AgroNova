@@ -9,7 +9,7 @@ import "./pilot.css";
 import "./pilot.js";
 import { watchCameraAddress } from "./camera-feed.js";
 import {
-  RC_MODES, RC_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, rcFrame, cameraPlan, makeCommand, mixDrive,
+  RC_MODES, RC_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, rcFrame, cameraPlan, cameraFromMessage, makeCommand, mixDrive,
   normalizeId, normalizeKey, isRobotId, isRobotKey, parsePairing, validateCommand,
 } from "./robot/protocol.js";
 import { createDemoTransport, createLocalTransport, createMqttTransport } from "./robot/transports.js";
@@ -254,6 +254,12 @@ window.addEventListener("keyup", event => {
 window.addEventListener("blur", () => { keys.clear(); setDrive(0, 0); });
 
 // ---------- camera ----------
+// The camera launcher can open dashboard.html?cam=<tunnel link>; remember that link.
+const camParam = cameraFromMessage(new URLSearchParams(location.search).get("cam"));
+if (camParam) {
+  store.set("camera", camParam);
+  store.set("cameraLive", camParam);
+}
 let cameraUrl = store.get("camera") || "";
 let cameraFromUser = Boolean(cameraUrl);
 function showCamera(url) {
