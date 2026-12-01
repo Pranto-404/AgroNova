@@ -52,7 +52,8 @@ export async function plantnetDiseases(jpeg, key) {
   };
 }
 
-export function buildPrompt(crop, species, diseases) {
+export function buildPrompt(crop, species, diseases, lang = "en") {
+  const L = lang === "bn" ? "Bengali" : "English";
   const hints = [];
   if (species?.results?.length) {
     hints.push("Pl@ntNet species guess: " + species.results.map(s => `${s.name}${s.common[0] ? " (" + s.common[0] + ")" : ""} ${s.score}%`).join("; "));
@@ -65,9 +66,10 @@ export function buildPrompt(crop, species, diseases) {
     `Crop chosen by the user: ${crop}.`,
     ...hints,
     "Use the Pl@ntNet guesses as hints only; trust what you see if they disagree.",
-    'Reply ONLY with JSON: {"is_plant":boolean,"plant_en":string,"plant_bn":string in Bengali,"crop":string,"disease_en":string,"disease_bn":string in Bengali,"confidence":number 0-100,"severity":"low|medium|high","health_percent":number 0-100,"symptoms":[Bengali strings],"cause":Bengali string,"chemical":[Bengali strings starting with the active ingredient name],"organic":[Bengali],"cultural":[Bengali],"prevention":[Bengali],"advice_bn":Bengali 2 sentences,"advice_en":English 1 sentence,"spots":[{"box_2d":[ymin,xmin,ymax,xmax],"label":short Bengali}],"people":[{"box_2d":[ymin,xmin,ymax,xmax]}]}.',
+    `Write every text value in ${L}${lang === "bn" ? " (use correct Bangladeshi farming terms, e.g. late blight = নাবি ধসা, early blight = আগাম ধসা, rust = মরিচা)" : ""}, except the *_en fields which are always English.`,
+    `Reply ONLY with JSON: {"is_plant":boolean,"plant_en":string,"plant":string in ${L},"crop":string,"disease_en":string,"disease":string in ${L},"confidence":number 0-100,"severity":"low|medium|high","health_percent":number 0-100,"symptoms":[${L} strings],"cause":${L} string,"chemical":[${L} strings starting with the active ingredient name],"organic":[${L}],"cultural":[${L}],"prevention":[${L}],"advice":${L} 2 sentences,"advice_en":English 1 sentence,"spots":[{"box_2d":[ymin,xmin,ymax,xmax],"label":short ${L}}],"people":[{"box_2d":[ymin,xmin,ymax,xmax]}]}.`,
     "box_2d values are integers 0-1000 relative to the image. spots: up to 10 diseased or damaged areas, empty if healthy. people: every person visible, empty if none.",
-    "Rules: give no dosage numbers, say follow the product label; if healthy use disease_en Healthy and an empty chemical array; if there is no plant in the photo set is_plant false and explain in advice_bn (still fill people).",
+    "Rules: give no dosage numbers, say follow the product label; if healthy use disease_en Healthy and an empty chemical array; if there is no plant in the photo set is_plant false and explain in advice (still fill people).",
   ].join("\n");
 }
 
@@ -77,21 +79,48 @@ export function cleanReport(g) {
   const boxes = (a, withLabel) => (Array.isArray(a) ? a : []).slice(0, 12)
     .map(x => ({ box: box(x && x.box_2d), label: withLabel ? String(x.label || "").slice(0, 40) : "" }))
     .filter(x => x.box);
-  return { ...g, spots: boxes(g.spots, true), people: boxes(g.people, false) };
+  // The page reads plant_bn / disease_bn / advice_bn; they hold the text in
+  // the language that was asked for.
+  const out = { ...g, spots: boxes(g.spots, true), people: boxes(g.people, false) };
+  for (const k of ["plant", "disease", "advice"]) {
+    if (out[k] != null && out[k + "_bn"] == null) out[k + "_bn"] = out[k];
+    if (out[k] == null && out[k + "_bn"] != null) out[k] = out[k + "_bn"];
+  }
+  return out;
 }
 
-export async function geminiReport(b64, crop, species, diseases, key, model) {
-  const r = await fetch(GEMINI + encodeURIComponent(model) + ":generateContent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: b64 } }, { text: buildPrompt(crop, species, diseases) }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-    }),
-    signal: AbortSignal.timeout(40000),
+// Gemini's busy models answer 503/429 at peak times, so try the chosen model
+// and then lighter fallbacks before giving up.
+const FALLBACKS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+const RETRY = new Set([429, 500, 503, 504, 404]);
+
+export function modelOrder(model) {
+  return [model, ...FALLBACKS.filter(m => m !== model)];
+}
+
+export async function geminiReport(b64, crop, species, diseases, key, model, lang = "en") {
+  const body = JSON.stringify({
+    contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: b64 } }, { text: buildPrompt(crop, species, diseases, lang) }] }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
   });
-  if (!r.ok) throw new Error(`Gemini HTTP ${r.status}`);
-  const j = await r.json();
-  const t = j?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
-  return cleanReport(JSON.parse(t.replace(/```json|```/g, "").trim()));
+  let last = "";
+  for (const m of modelOrder(model)) {
+    const r = await fetch(GEMINI + encodeURIComponent(m) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body,
+      signal: AbortSignal.timeout(40000),
+    });
+    if (!r.ok) {
+      last = `Gemini HTTP ${r.status} (${m})`;
+      if (RETRY.has(r.status)) continue;
+      throw new Error(last);
+    }
+    const j = await r.json();
+    const t = j?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    const g = cleanReport(JSON.parse(t.replace(/```json|```/g, "").trim()));
+    if (g) g.model = m;
+    return g;
+  }
+  throw new Error(last);
 }
