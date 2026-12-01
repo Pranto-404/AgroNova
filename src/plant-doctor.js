@@ -1,6 +1,7 @@
 import "./page.js";
 import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "./plant-doctor.css";
+import "./i18n.js";
 import { playLive, captureFrame } from "./live-video.js";
 import { watchCameraAddress } from "./camera-feed.js";
 import "./plant-cloud.css";
