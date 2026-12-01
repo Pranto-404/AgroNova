@@ -1,3 +1,7 @@
 node_modules
 dist
 .vercel
+
+# Camera launcher: robot id/key and downloaded tools stay on the PC
+tools/camera-bridge/robot.json
+tools/camera-bridge/*.exe

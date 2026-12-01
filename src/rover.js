@@ -15,7 +15,7 @@ const viewAngles = {
 
 const vector = values => new THREE.Vector3(...values)
 
-export function initRover(container, { field = false, onProject } = {}) {
+export function initRover(container, { field = false, showcase = false, onProject } = {}) {
   const rendererOptions = { alpha: true, antialias: true, powerPreference: 'low-power' }
   let renderer
   try {
@@ -28,7 +28,7 @@ export function initRover(container, { field = false, onProject } = {}) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.28
+  renderer.toneMappingExposure = showcase ? 1.18 : 1.28
   renderer.domElement.tabIndex = 0
   renderer.domElement.setAttribute('aria-label', 'AgroNova 3D illustration. Drag or use the arrow keys to orbit.')
   renderer.domElement.style.display = 'block'
@@ -46,7 +46,7 @@ export function initRover(container, { field = false, onProject } = {}) {
   environmentGenerator.dispose()
 
   const camera = new THREE.OrthographicCamera(-3.5, 3.5, 2.7, -2.7, 0.1, 100)
-  const target = vector(field ? [0, 0.53, 0.05] : [0, 1.06, 0.1])
+  const target = vector(field ? [0, 0.53, 0.05] : showcase ? [0, 0.92, 0.1] : [0, 1.06, 0.1])
   camera.position.copy(vector(viewAngles.drive)).add(target)
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.target.copy(target)
@@ -78,6 +78,10 @@ export function initRover(container, { field = false, onProject } = {}) {
   const fill = new THREE.DirectionalLight(0x9eadc3, 0.58)
   fill.position.set(6, 2, 5)
   scene.add(fill)
+  // A cool rim light from behind separates the silhouette from the dark page.
+  const rim = new THREE.DirectionalLight(0xd6ffe9, 1.6)
+  rim.position.set(-2, 4.5, -7)
+  scene.add(rim)
 
   const workPlot = field ? createField(scene) : null
   const rover = new THREE.Group()
@@ -85,7 +89,11 @@ export function initRover(container, { field = false, onProject } = {}) {
   const metal = (color, metalness = 0.4, roughness = 0.5) => (
     new THREE.MeshStandardMaterial({ color, metalness, roughness })
   )
-  const painted = metal(0x7b875e, 0.48, 0.43)
+  // Glossy coated parts (paint, plastic shells, lenses) use a clear coat.
+  const coated = (color, metalness, roughness, clearcoat = 0.7, clearcoatRoughness = 0.22) => (
+    new THREE.MeshPhysicalMaterial({ color, metalness, roughness, clearcoat, clearcoatRoughness })
+  )
+  const painted = coated(0x6f8a55, 0.42, 0.42, 0.55, 0.3)
   const edge = metal(0xadb789, 0.6, 0.35)
   const steel = metal(0x8e9a93, 0.76, 0.34)
   const darkSteel = metal(0x303d39, 0.76, 0.37)
@@ -93,12 +101,12 @@ export function initRover(container, { field = false, onProject } = {}) {
   const battery = metal(0x24342e, 0.54, 0.43)
   const rubber = metal(0x151916, 0.02, 0.88)
   const tread = metal(0x252c27, 0.06, 0.81)
-  const glass = metal(0x192b28, 0.65, 0.16)
-  const lens = metal(0x153c36, 0.55, 0.16)
-  const white = metal(0xd7dfcd, 0.15, 0.36)
+  const glass = coated(0x122421, 0.6, 0.12, 1, 0.04)
+  const lens = coated(0x0f3f3a, 0.5, 0.1, 1, 0.03)
+  const white = coated(0xe4ebdd, 0.08, 0.34, 1, 0.12)
   const gold = metal(0xa68045, 0.75, 0.35)
-  const lime = metal(0x9bc43c, 0.32, 0.41)
-  const limeEdge = metal(0xc5ed56, 0.24, 0.46)
+  const lime = coated(0x9fcf3a, 0.28, 0.38, 0.8, 0.18)
+  const limeEdge = coated(0xc8f05a, 0.22, 0.4, 0.8, 0.2)
   const wireOrange = metal(0xd77835, 0.28, 0.54)
   const wireBlue = metal(0x4d8792, 0.27, 0.47)
   const led = new THREE.MeshStandardMaterial({ color: 0xa6ea66, emissive: 0x79dd38, emissiveIntensity: 2.2 })
@@ -239,6 +247,11 @@ export function initRover(container, { field = false, onProject } = {}) {
   for (const x of [-0.17, 0.17]) drum(electronics, 0.036, 0.075, [x, 0.12, 0.25], gold, 'y', 16)
   box(electronics, [0.15, 0.036, 0.11], [0.21, 0.107, -0.13], darkSteel)
   box(electronics, [0.033, 0.013, 0.034], [0.215, 0.133, 0.17], led)
+  // Wi-Fi antenna for the ESP32 controller link.
+  drum(electronics, 0.022, 0.05, [0.27, 0.13, -0.3], black, 'y', 12)
+  drum(electronics, 0.011, 0.42, [0.27, 0.36, -0.3], darkSteel, 'y', 10)
+  const antennaTip = ball(electronics, 0.024, [0.27, 0.58, -0.3], led)
+  antennaTip.castShadow = false
   tube(rover, [[-0.87, 1.01, 0.66], [-1.025, 1.2, 0.50], [-0.96, 1.26, 0.23], [-0.58, 1.08, 0.08]], 0.025, wireOrange)
   tube(rover, [[-0.88, 1.01, 0.81], [-1.01, 1.16, 0.65], [-1.01, 1.20, 0.35], [-0.76, 1.12, 0.12]], 0.021, black)
   tube(rover, [[-0.35, 1.01, 0.80], [-0.28, 1.14, 0.69], [-0.14, 1.11, 0.47], [0.12, 1.03, 0.37]], 0.019, wireOrange)
@@ -266,12 +279,14 @@ export function initRover(container, { field = false, onProject } = {}) {
   rover.add(fan)
   box(fan, [0.46, 0.087, 0.41], [0, 0, 0], black)
   drum(fan, 0.172, 0.095, [0, 0.012, 0], darkSteel)
+  const fanRotor = new THREE.Group()
+  fan.add(fanRotor)
   for (let blade = 0; blade < 6; blade++) {
     const rad = (blade / 6) * Math.PI * 2
-    const louver = box(fan, [0.100, 0.018, 0.055], [0.089 * Math.sin(rad), 0.066, 0.089 * Math.cos(rad)], painted)
+    const louver = box(fanRotor, [0.100, 0.018, 0.055], [0.089 * Math.sin(rad), 0.066, 0.089 * Math.cos(rad)], painted)
     louver.rotation.y = rad + 0.59
   }
-  drum(fan, 0.048, 0.04, [0, 0.075, 0], steel)
+  drum(fanRotor, 0.048, 0.04, [0, 0.075, 0], steel)
   for (const x of [-0.185, 0.185]) for (const z of [-0.16, 0.16]) bolt(fan, [x, 0.06, z], 'y', 0.024)
 
   // Paired structural arm plates, brace, and a ribbed scoop based on the prototype.
@@ -422,6 +437,65 @@ export function initRover(container, { field = false, onProject } = {}) {
   shadow.receiveShadow = true
   scene.add(shadow)
 
+  // Landing-page showcase: a lit turntable, a camera vision cone and sensing pulses.
+  const fx = []
+  let visionCone = null
+  let scanRing = null
+  let soilPulses = []
+  if (showcase) {
+    const accent = 0xc8f560
+    const platform = drum(scene, 3.0, 0.07, [0, -0.075, 0], new THREE.MeshStandardMaterial({
+      color: 0x0b120e, metalness: 0.15, roughness: 0.9, envMapIntensity: 0.2,
+    }), 'y', 120)
+    platform.castShadow = false
+    const glowLine = (radius, opacity, width = 0.012) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, width, 8, 180),
+        new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity, depthWrite: false }),
+      )
+      ring.rotation.x = Math.PI / 2
+      ring.position.y = -0.04
+      scene.add(ring)
+      fx.push(ring)
+      return ring
+    }
+    glowLine(3.02, 0.9)
+    glowLine(2.62, 0.22, 0.006)
+    const grid = new THREE.PolarGridHelper(2.9, 16, 6, 96, accent, accent)
+    grid.material.transparent = true
+    grid.material.opacity = 0.07
+    grid.material.depthWrite = false
+    grid.position.y = -0.036
+    scene.add(grid)
+    fx.push(grid)
+    const ringMaterial = () => new THREE.MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    })
+    scanRing = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 160), ringMaterial())
+    scanRing.rotation.x = -Math.PI / 2
+    scanRing.position.y = -0.03
+    scene.add(scanRing)
+    fx.push(scanRing)
+    soilPulses = [0, 1, 2].map(() => {
+      const pulse = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), ringMaterial())
+      pulse.rotation.x = -Math.PI / 2
+      pulse.position.set(-0.75, -0.02, 1.59)
+      scene.add(pulse)
+      fx.push(pulse)
+      return pulse
+    })
+    // The camera's field of view, drawn as a soft cone from the lens.
+    const coneGeometry = new THREE.ConeGeometry(0.48, 1.4, 40, 1, true)
+    coneGeometry.rotateX(-Math.PI / 2)
+    coneGeometry.translate(0, 0, 0.7 + 0.3)
+    visionCone = new THREE.Mesh(coneGeometry, new THREE.MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide,
+    }))
+    visionCone.rotation.x = 0.32
+    cameraHead.add(visionCone)
+  }
+
   const anchorPoints = {
     drive: [rover, [1.1, 0.72, 1.62]],
     soil: [soilProbe, [0, -0.03, 0.11]],
@@ -467,12 +541,14 @@ export function initRover(container, { field = false, onProject } = {}) {
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   let currentMode = 'drive'
   let userHasOrbited = false
+  let resumeAutoOrbit = false
   let animation = 0
   let transition = null
   let previousTime = 0
   let inViewport = true
   let needsRender = true
   function stopAutoOrbit() {
+    resumeAutoOrbit = false
     controls.autoRotate = false
     transition = null
     userHasOrbited = true
@@ -483,7 +559,8 @@ export function initRover(container, { field = false, onProject } = {}) {
     const { clientWidth: width, clientHeight: height } = container
     if (!width || !height) return
     const aspect = width / height
-    const halfHeight = field ? Math.max(2.76, 3.88 / aspect) : Math.max(1.99, 2.83 / aspect)
+    const halfHeight = field ? Math.max(2.76, 3.88 / aspect)
+      : showcase ? Math.max(2.45, 3.55 / aspect) : Math.max(1.99, 2.83 / aspect)
     camera.left = -halfHeight * aspect
     camera.right = halfHeight * aspect
     camera.top = halfHeight
@@ -512,10 +589,18 @@ export function initRover(container, { field = false, onProject } = {}) {
       camera.position.setFromSpherical(spherical).add(controls.target)
       if (progress === 1) transition = null
     }
+    if (transition === null && resumeAutoOrbit) {
+      resumeAutoOrbit = false
+      userHasOrbited = false
+    }
     controls.autoRotate = !field && currentMode === 'drive' && !userHasOrbited && !motionPreference.matches && !transition
     const cameraMoved = controls.update(delta)
+    if (showcase && !motionPreference.matches) {
+      animateShowcase(time / 1000)
+      needsRender = true
+    }
     if (field && needsRender) applyTrialPose()
-    if (!field && needsRender) {
+    if (!field && !showcase && needsRender) {
       seedCarriage.position.y = currentMode === 'seed' ? 0.085 : 0.18
       soilProbe.position.y = currentMode === 'soil' ? 0.55 : 0.74
       cameraHead.rotation.y = currentMode === 'vision' ? 0.02 : 0.21
@@ -527,6 +612,38 @@ export function initRover(container, { field = false, onProject } = {}) {
     }
     needsRender = false
   }
+  // Gentle idle motion for the showcase: every module shows what it does.
+  const ease = value => value * value * (3 - 2 * value)
+  function animateShowcase(t) {
+    const focus = mode => currentMode === mode
+    fanRotor.rotation.y = t * 9
+    const scan = focus('vision') ? 0.75 : 0.42
+    cameraHead.rotation.y = 0.12 + scan * Math.sin(t * 0.7)
+    cameraHead.rotation.x = 0.06 + 0.05 * Math.sin(t * 0.45)
+    visionCone.material.opacity = (focus('vision') ? 0.13 : 0.05) + 0.025 * Math.sin(t * 3)
+    led.emissiveIntensity = 1.6 + 0.9 * (0.5 + 0.5 * Math.sin(t * 2.4))
+    // Drill dips into the soil and rises again.
+    const drillCycle = (t % 5) / 5
+    const dip = drillCycle < 0.5 ? ease(Math.min(1, drillCycle * 4)) * (1 - ease(Math.max(0, drillCycle * 4 - 1.2))) : 0
+    seedCarriage.position.y = 0.18 - (focus('seed') ? 0.26 : 0.1) * dip
+    drill.rotation.y = t * (focus('seed') ? 14 : 5)
+    // Soil probe and its reading pulses.
+    soilProbe.position.y = focus('soil') ? 0.58 + 0.04 * Math.sin(t * 1.4) : 0.74
+    soilPulses.forEach((pulse, index) => {
+      const phase = (t * 0.55 + index / 3) % 1
+      pulse.scale.setScalar(0.05 + phase * (focus('soil') ? 0.75 : 0.45))
+      pulse.material.opacity = (1 - phase) * (focus('soil') ? 0.75 : 0.35)
+    })
+    // Arm nods slowly; it reaches further when it is the focus.
+    const reach = focus('arm') ? 0.32 : 0.08
+    armLink.rotation.x = reach * (0.5 + 0.5 * Math.sin(t * 0.9))
+    scoop.rotation.x = -0.18 * reach * (0.5 + 0.5 * Math.sin(t * 0.9 + 0.6))
+    // A field-scan ring sweeps out across the turntable.
+    const sweep = (t * 0.22) % 1
+    scanRing.scale.setScalar(0.4 + sweep * 2.55)
+    scanRing.material.opacity = Math.sin(sweep * Math.PI) * (focus('log') ? 0.5 : 0.28)
+  }
+
   const visibilityObserver = new IntersectionObserver(([entry]) => {
     inViewport = entry.isIntersecting
     if (inViewport) needsRender = true
@@ -551,7 +668,9 @@ export function initRover(container, { field = false, onProject } = {}) {
     if (!Object.hasOwn(viewAngles, mode)) return
     currentMode = mode
     const to = new THREE.Spherical().setFromVector3(vector(viewAngles[mode]))
-    moveCamera(to, field ? 680 : 850)
+    if (showcase) to.radius *= 1.05
+    moveCamera(to, field ? 680 : showcase ? 1100 : 850)
+    if (showcase && mode === 'drive') resumeAutoOrbit = true
   }
 
   function adjustView(action) {
@@ -600,7 +719,7 @@ export function initRover(container, { field = false, onProject } = {}) {
       visibilityObserver.disconnect()
       controls.dispose()
       scene.traverse(part => {
-        if (!part.isMesh) return
+        if (!part.isMesh && !part.isLineSegments) return
         part.geometry.dispose()
         part.material.dispose()
       })

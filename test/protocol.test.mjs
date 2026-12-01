@@ -61,4 +61,30 @@ test("camera plans respect mixed-content rules", () => {
   assert.match(cameraPlan("https://cam.trycloudflare.com", "https:").url, /stream\.html\?src=agronova/);
   assert.equal(cameraPlan("http://192.168.1.61:81/stream", "http:").kind, "image");
   assert.equal(cameraPlan("rtsp://192.168.1.60/stream1", "https:").kind, "unsupported");
+  assert.match(cameraPlan("http://192.168.0.107:1990", "http:").url, /:1990\/stream\.html\?src=agronova/);
+});
+
+test("camera address messages accept only tunnels and local addresses", async () => {
+  const { cameraFromMessage, camTopic } = await import("../src/robot/protocol.js");
+  assert.equal(camTopic("abc123"), "agronova/abc123/cam");
+  assert.equal(cameraFromMessage("https://abc-def.trycloudflare.com/stream.html"), "https://abc-def.trycloudflare.com");
+  assert.equal(cameraFromMessage('{"url":"https://x.lhr.life"}'), "https://x.lhr.life");
+  assert.equal(cameraFromMessage("http://192.168.1.20:1990"), "http://192.168.1.20:1990");
+  assert.equal(cameraFromMessage("https://evil.example.com"), "");
+  assert.equal(cameraFromMessage("http://abc.trycloudflare.com"), "");
+  assert.equal(cameraFromMessage("javascript:alert(1)"), "");
+  assert.equal(cameraFromMessage("{bad json"), "");
+});
+
+test("signed camera messages are checked with the robot key", async () => {
+  const { verifiedCamera } = await import("../src/robot/protocol.js");
+  const key = "0123456789abcdef0123456789abcdef";
+  const url = "https://abc.trycloudflare.com";
+  const t = 1764620000000;
+  const sig = createHmac("sha256", key).update(`${url}|${t}`).digest("hex");
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t, sig }), key), url);
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t, sig: "00" + sig.slice(2) }), key), "");
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t }), key), "");
+  assert.equal(await verifiedCamera(url, key), "");
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t, sig: "x" }), ""), url);
 });

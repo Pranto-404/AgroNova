@@ -3,6 +3,7 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import "./pages.css";
+import "./theme.css";
 
 // Simple fade-in for cards on the content pages.
 const items = document.querySelectorAll(".info-card, .timeline li");

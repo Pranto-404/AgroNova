@@ -6,8 +6,7 @@ import "./lab.css";
 import "./engineering.css";
 import "./lab.js";
 import "./engineering.js";
-import "./robot-link.css";
-import "./robot-link.js";
+import "./theme.css";
 
 const modules = {
   drive: "The four-wheel metal chassis carries the electronics, camera and tool mounts.",

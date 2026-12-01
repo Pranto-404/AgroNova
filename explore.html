@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101611">
+  <meta name="description" content="Inspect AgroNova in 3D and run interactive field trials for navigation, soil sensing, seeding, irrigation, crop observation and tool actuation.">
+  <meta property="og:title" content="AgroNova — Precision agriculture rover">
+  <meta property="og:description" content="Explore the robot in 3D, follow its field workflow, and see how the prototype was built.">
+  <link rel="icon" href="/media/agronova-mark.png" type="image/png">
+  <title>Explore the Robot — AgroNova</title>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="AgroNova home"><img src="/media/agronova-mark.png" alt="" width="32" height="32">AGRO<span>NOVA</span></a>
+      <nav class="page-nav" aria-label="Main navigation">
+        <a href="/">Home</a><a href="/explore.html" aria-current="page">Explore</a><a href="/plant-doctor.html">Plant Doctor</a><a href="/technology.html">Technology</a><a href="/team.html">Team</a><a href="/achievements.html">Achievements</a><a href="/connect.html">Connect</a>
+      </nav>
+      <a class="header-link" href="/dashboard.html">Mission Control <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a>
+    </div>
+    <div class="subnav-row"><div class="wrap">
+      <nav id="site-nav" aria-label="On this page">
+        <a href="#rover" aria-current="location">3D rover</a><a href="#overview">Project brief</a><a href="#workflow">Field lab</a><a href="#systems">Systems</a><a href="#measurements">Metrics</a><a href="#prototype">Build</a>
+      </nav>
+    </div></div>
+    <div class="nav-progress" aria-hidden="true"></div>
+  </header>
+  <main id="main">
+    <section class="hero" id="rover" aria-labelledby="hero-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot"></span> Interactive 3D explorer</p>
+          <h1 id="hero-title">ONE ROVER.<br><span>MANY FIELD<br class="hero-break"> TASKS.</span></h1>
+          <p class="hero-description">AgroNova is a modular agricultural rover designed to bring soil monitoring, seed placement, irrigation and crop observation onto one platform.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="/dashboard.html">Open Mission Control <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a>
+            <a class="text-link" href="#workflow">Open the field lab <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="#overview">Read the project brief <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="rover-frame" id="viewer">
+          <div class="frame-title"><span></span> AGRO<span class="frame-nova">NOVA</span> <i></i> 3D MODEL</div>
+          <button type="button" class="frame-index pin-toggle" id="pin-toggle" aria-pressed="true" disabled>Part labels</button>
+          <div class="orbit-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div id="rover-model" aria-describedby="model-instructions">
+            <img class="rover-poster" src="/media/rover-prototype.webp" alt="AgroNova prototype with a metal chassis, wheels, camera and a green robotic arm">
+          </div>
+          <div id="model-pins" class="model-pins" hidden></div>
+          <div class="viewer-tools">
+            <span id="model-instructions">Drag to orbit · Use + / − to zoom</span>
+            <div class="view-buttons" aria-label="3D camera controls">
+              <button type="button" data-view-control="left" aria-label="Rotate left" title="Rotate left">↶</button>
+              <button type="button" data-view-control="right" aria-label="Rotate right" title="Rotate right">↷</button>
+              <button type="button" data-view-control="out" aria-label="Zoom out" title="Zoom out">−</button>
+              <button type="button" data-view-control="in" aria-label="Zoom in" title="Zoom in">+</button>
+              <button type="button" data-view-control="reset" aria-label="Reset camera" title="Reset camera">⟲</button>
+            </div>
+          </div>
+        </div>
+        <div class="module-bar" aria-label="Rover modules">
+          <span class="module-caption">Inspect a module</span>
+          <div class="module-options" id="module-options" role="group" aria-label="Select a rover module">
+            <button type="button" data-module="drive" aria-pressed="true">Chassis</button>
+            <button type="button" data-module="soil" aria-pressed="false">Soil sensing</button>
+            <button type="button" data-module="seed" aria-pressed="false">Seeding</button>
+            <button type="button" data-module="water" aria-pressed="false">Irrigation</button>
+            <button type="button" data-module="vision" aria-pressed="false">Vision</button>
+            <button type="button" data-module="arm" aria-pressed="false">Tool arm</button>
+            <button type="button" data-module="log" aria-pressed="false">Controller</button>
+          </div>
+          <div class="module-summary"><p class="module-note" id="module-note" aria-live="polite">The four-wheel metal chassis carries the electronics, camera and tool mounts.</p><a id="hero-lab-link" class="text-link" data-lab-link="drive" href="#workflow">Test this system <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="project-brief section" id="overview" aria-labelledby="overview-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Project brief</p><h2 id="overview-title">PRECISION FARMING<br>ON ONE PLATFORM<span>.</span></h2></div>
+          <p>AgroNova brings field sensing, planting, liquid delivery and crop observation together on a modular rover for small and medium-scale farms.</p>
+        </div>
+        <div class="brief-grid">
+          <article class="brief-abstract">
+            <h3>Project abstract</h3>
+            <p>AgroNova is a precision agriculture robot prototype designed for automated seeding, soil monitoring, moisture-based irrigation, targeted weed removal and crop health management. Its proposed sensor suite records soil moisture, nitrogen, phosphorus and potassium (NPK), along with air temperature and humidity. A drill and seed dispenser are designed to place seed consistently, while a pump and nozzle apply water when the soil reading calls for it.</p>
+            <p>The mounted camera supports field observation. AI-assisted crop disease and weed detection, crop health alerts and targeted removal are intended capabilities that require validation. The connected design logs field readings and tool events for remote monitoring and control through a web dashboard and mobile application.</p>
+            <div class="brief-anchors"><a class="text-link" href="#systems">Technical breakdown <span aria-hidden="true">→</span></a><a class="text-link" href="#measurements">Measurement methods <span aria-hidden="true">→</span></a></div>
+          </article>
+          <article class="brief-objectives">
+            <h3>Project objectives</h3>
+            <ul>
+              <li><strong>Monitor a working plot.</strong> Combine sensors, camera input and a controller for real-time monitoring, with GPS mapping and autonomous navigation as development goals.</li>
+              <li><strong>Make input use more precise.</strong> Use soil moisture, NPK, temperature and humidity to guide irrigation, fertilization and pesticide application.</li>
+              <li><strong>Support crop care.</strong> Develop camera-based disease and weed detection, early alerts and targeted actions to reduce repetitive work and improve field management.</li>
+            </ul>
+          </article>
+          <article class="brief-card">
+            <h3>Innovation and novelty</h3>
+            <p>One chassis carries the sensing, drill-and-dispense, crop observation and liquid delivery systems. The same controller links their readings and outcomes to a field log, while the modular tool mounts and IoT design leave room for remote control, GPS-based mapping, autonomous routes, AI-assisted weed detection and variable-rate spraying.</p>
+          </article>
+          <article class="brief-card">
+            <h3>Expected impact</h3>
+            <p>The design aims to reduce repetitive labor, improve planting consistency, support earlier crop observation and use water, fertilizer and other agricultural inputs more selectively. The project targets a practical, scalable and cost-effective platform for small and medium-scale farms. These outcomes need comparative field measurements.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow section" id="workflow" aria-labelledby="workflow-title">
+      <div class="wrap">
+        <div class="heading-row lab-heading">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Interactive field lab</p><h2 id="workflow-title">PUT THE ROVER<br>TO WORK<span>.</span></h2></div>
+          <p>Pick an operation, change its inputs and run a field trial. Follow the moving parts, scrub through the sequence and check the result in the field log.</p>
+        </div>
+        <div class="lab-console">
+          <nav class="lab-tabs" id="lab-tabs" role="tablist" aria-label="Field operations"></nav>
+          <div id="lab-panel" class="lab-panel" role="tabpanel">
+            <div class="lab-screen">
+              <div class="lab-screen-head"><div><span class="screen-status"></span> <span id="lab-mode">Navigation</span></div><span>SIMULATION</span></div>
+              <div class="lab-viewport" id="lab-viewport">
+                <div id="lab-model" aria-describedby="lab-instructions">
+                  <img class="rover-poster" src="/media/rover-prototype.webp" alt="AgroNova hardware prototype" loading="lazy">
+                </div>
+                <button type="button" id="lab-marker" class="plot-pin lab-pin" title="Jump to component action" hidden><span aria-hidden="true"></span><b></b></button>
+                <div class="lab-stage"><span id="lab-step-count">01 / 04</span><strong id="lab-stage">Plan</strong></div>
+                <p class="lab-scene-hint" id="lab-instructions">Drag to orbit · Use + / − to zoom</p>
+                <div class="view-buttons lab-view-buttons" aria-label="Field view camera controls">
+                  <button type="button" data-lab-view="left" aria-label="Orbit field view left">↶</button>
+                  <button type="button" data-lab-view="right" aria-label="Orbit field view right">↷</button>
+                  <button type="button" data-lab-view="out" aria-label="Zoom field view out">−</button>
+                  <button type="button" data-lab-view="in" aria-label="Zoom field view in">+</button>
+                  <button type="button" data-lab-view="reset" aria-label="Reset field camera">⟲</button>
+                </div>
+              </div>
+              <div class="lab-playback">
+                <div class="lab-transport">
+                  <button type="button" class="lab-run" id="lab-play"><span class="lab-play-icon" aria-hidden="true"></span> <span id="lab-play-text">Run trial</span></button>
+                  <button type="button" class="lab-reset" id="lab-reset" aria-label="Reset trial" title="Reset trial">⟲</button>
+                  <input type="range" id="lab-scrub" min="0" max="400" step="1" value="0" aria-label="Trial timeline" aria-describedby="lab-stage">
+                  <output id="lab-clock" for="lab-scrub">0.0 / 6.4s</output>
+                </div>
+                <div class="lab-keyframes" id="lab-keyframes" role="group" aria-label="Trial checkpoints"></div>
+              </div>
+            </div>
+            <aside class="lab-instrument" aria-label="Operation details">
+              <p class="lab-evidence" id="lab-evidence">Prototype chassis · Navigation concept</p>
+              <h3 id="lab-title">Move down a field lane</h3>
+              <p class="lab-detail" id="lab-detail"></p>
+              <fieldset class="lab-controls" id="lab-controls"><legend id="lab-control-label">Scenario controls</legend><div id="lab-choices"></div></fieldset>
+              <label class="lab-threshold" id="lab-threshold-control" hidden>Moisture threshold <output id="lab-threshold-value" for="lab-threshold">35%</output><input id="lab-threshold" type="range" min="15" max="55" value="35"></label>
+              <div class="lab-checkpoint">
+                <span class="lab-small">Current action</span>
+                <h4 id="lab-checkpoint-title"></h4>
+                <p id="lab-checkpoint-description"></p>
+              </div>
+              <dl class="lab-readout"><div><dt>Input</dt><dd id="lab-input"></dd></div><div><dt>Output</dt><dd id="lab-output"></dd></div><div><dt>Hardware involved</dt><dd id="lab-hardware"></dd></div></dl>
+              <p class="lab-trace" id="lab-trace"></p>
+              <p class="lab-result" id="lab-result" aria-live="polite" data-tone="idle"></p>
+            </aside>
+          </div>
+          <details class="session" id="session">
+            <summary><span>Session field log</span><span id="session-count">0 events</span></summary>
+            <div class="session-body">
+              <p>Completed trials appear here with their simulated inputs and outcomes.</p>
+              <div class="session-table" role="region" aria-label="Field log records">
+                <table><thead><tr><th scope="col">Operation</th><th scope="col">Input</th><th scope="col">Result</th></tr></thead><tbody id="session-rows"><tr><td colspan="3">Run a trial to add a record.</td></tr></tbody></table>
+              </div>
+              <div class="session-actions"><button id="session-download" type="button" disabled>Download CSV</button><button id="session-clear" type="button" disabled>Clear session</button></div>
+            </div>
+          </details>
+        </div>
+        <noscript><p class="noscript-note">Enable JavaScript to run field trials and inspect the 3D models. The <a href="#overview">project brief</a> and <a href="#systems">technical sequence</a> are available on this page.</p></noscript>
+      </div>
+    </section>
+
+    <section class="systems section" id="systems" aria-labelledby="systems-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> System breakdown</p><h2 id="systems-title">INSIDE THE<br>PLATFORM<span>.</span></h2></div>
+          <p>Inspect each subsystem to see its components, the signal path and what needs to be measured on the physical rover.</p>
+        </div>
+        <div class="system-flow" aria-label="System signal path">
+          <button type="button" class="system-flow-node" data-system-jump="1"><span>Sense</span><strong>Field inputs</strong><small>Probe, ambient sensors and camera</small></button>
+          <button type="button" class="system-flow-node" data-system-jump="6"><span>Decide</span><strong>Controller</strong><small>Checks readings and commands</small></button>
+          <button type="button" class="system-flow-node" data-system-jump="2"><span>Act</span><strong>Tool output</strong><small>Motors, drill, arm and liquid delivery</small></button>
+          <button type="button" class="system-flow-node" data-system-jump="6"><span>Record</span><strong>Field log</strong><small>Measurements, events and outcomes</small></button>
+        </div>
+        <div class="systems-browser">
+          <div class="systems-nav" id="systems-nav" role="tablist" aria-label="Subsystems" aria-orientation="vertical"></div>
+          <div class="systems-detail" id="systems-detail" role="tabpanel" tabindex="0">
+            <p class="lab-evidence" id="system-type">Prototype hardware</p>
+            <h3 id="system-title">Mobility platform</h3>
+            <p id="system-description"></p>
+            <dl><div><dt>Components</dt><dd id="system-components"></dd></div><div><dt>Signal path</dt><dd id="system-signal"></dd></div><div><dt>Field validation</dt><dd id="system-verify"></dd></div></dl>
+            <div class="system-specs">
+              <h4>Parts and specifications</h4>
+              <ul id="system-spec-list"></ul>
+            </div>
+            <div class="system-actions">
+              <a class="text-link" id="system-lab-link" data-lab-link="drive" href="#workflow">Try this in the field lab <span aria-hidden="true">→</span></a>
+              <a class="text-link" id="system-measure-link" data-measure-link="drive" href="#measurements">Measure this subsystem <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="sequence" aria-labelledby="sequence-title">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Operating logic</p><h3 id="sequence-title">A field pass, from command to record.</h3><p>Follow the planned inputs, operating checks and tool commands behind the 3D examples.</p></div>
+          <div class="sequence-steps">
+            <details open><summary>Set up the plot</summary><p>Choose a plot point, task and operating settings. Check the route and tool clearance. Working locations are operator-selected in the demo. GPS field mapping and autonomous navigation are development goals.</p></details>
+            <details><summary>Sample and validate the inputs</summary><p>Associate the soil and ambient readings with a plot point, timestamp and unit. Check that the relevant reading is present and valid. An unavailable moisture reading requests a new sample before watering. An obstructed route stops travel.</p></details>
+            <details><summary>Enable and actuate the tool</summary><p>Check that the chassis is parked and the tool is ready. The seeding sequence opens the soil, retracts the drill and releases a seed dose. The irrigation controller compares moisture with a set threshold before enabling the pump. The arm requires operator confirmation of the target.</p></details>
+            <details><summary>Handle pauses, faults and retries</summary><p>The proposed control logic pauses on a blocked route, disconnected input, connection loss or an equipment fault. It records the reason and restores the relevant tool to a safe state before the operator retries. A command, a confirmed action and an uncertain outcome are recorded separately.</p></details>
+            <details><summary>Record and review the pass</summary><p>The proposed dashboard stores a run ID, plot point, timestamp, readings with units, command, result, skip or error reason and optional photo. With GPS added, the log can also identify the location source. The camera supports observation while planned AI alerts require labeled field validation.</p></details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="measurements section" id="measurements" aria-labelledby="measurements-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Engineering measurements</p><h2 id="measurements-title">HOW PERFORMANCE<br>IS MEASURED<span>.</span></h2></div>
+          <p>Explore the test method, units and formula for each module. Try a clearly labeled worked example, or enter your own trial values to calculate the result.</p>
+        </div>
+        <div class="measurement-ledger" aria-label="Status of project measurements">
+          <div><span>Visible in photos</span><strong>Four wheels</strong><p>Metal chassis, camera and articulated tool mount.</p></div>
+          <div><span>Concept board</span><strong>6 V DC</strong><p>Label for the yellow gear motor in the concept. The installed rating is unconfirmed.</p></div>
+          <div><span>Simulator settings</span><strong>2 / 4 cm</strong><p>Example seeding depths. Moisture cases use 24% and 46%, with a 35% default threshold.</p></div>
+          <div><span>Physical trials</span><strong>Measurements pending</strong><p>The supplied material gives no measured dimensions, capacity, field accuracy or savings.</p></div>
+        </div>
+        <div class="measure-console">
+          <div class="measure-controls">
+            <h3>Run a calculation</h3>
+            <label for="measure-module">Subsystem</label>
+            <select id="measure-module"></select>
+            <label for="measure-metric">Measurement</label>
+            <select id="measure-metric"></select>
+            <form id="measure-form" novalidate aria-label="Measurement inputs">
+              <div class="measure-inputs">
+                <label id="measure-a-label" for="measure-a"><span></span><input id="measure-a" type="number" min="0" inputmode="decimal" step="any"></label>
+                <label id="measure-b-label" for="measure-b"><span></span><input id="measure-b" type="number" min="0" inputmode="decimal" step="any"></label>
+              </div>
+              <div class="measure-actions">
+                <button type="button" class="measure-example" id="measure-example">Load example</button>
+                <button type="button" id="measure-clear">Clear values</button>
+              </div>
+            </form>
+          </div>
+          <div class="measure-result-panel">
+            <span class="lab-evidence" id="measure-source">Worked example</span>
+            <h3 id="measure-name">Route completion</h3>
+            <output id="measure-value" for="measure-a measure-b" aria-live="polite">—</output>
+            <meter id="measure-meter" min="0" max="100" value="0" hidden aria-label="Calculated share of 100 percent"></meter>
+            <p id="measure-feedback"></p>
+            <dl class="measure-method">
+              <div><dt>Formula</dt><dd id="measure-formula"></dd></div>
+              <div><dt>What to record</dt><dd id="measure-protocol"></dd></div>
+            </dl>
+          </div>
+        </div>
+        <details class="measure-notes">
+          <summary>Field trial reporting checklist</summary>
+          <p>Keep the trial date, plot area, crop or seed type, soil condition, tool settings, trial count and baseline with each result. Report successful and total trials alongside any percentage. Compare equal areas and test periods for claims about water, liquid inputs or labor.</p>
+        </details>
+        <noscript><p class="noscript-note">Turn on JavaScript to use the measurement calculator. The values identified in the supplied materials are listed above.</p></noscript>
+      </div>
+    </section>
+
+    <section class="prototype section" id="prototype" aria-labelledby="prototype-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Prototype</p><h2 id="prototype-title">THE HARDWARE<br>BEHIND THE MODEL</h2></div>
+          <p>The physical build pairs a four-wheel chassis with a mounted camera and articulated arm. Explore the original prototype photos and the labeled system concept.</p>
+        </div>
+        <div class="gallery">
+          <button type="button" class="gallery-image gallery-feature" data-photo="0"><img src="/media/rover-prototype.webp" width="1175" height="1157" alt="AgroNova prototype with a mounted white camera and articulated green arm" loading="lazy"><span>Chassis, camera &amp; arm <i class="ui-arrow arrow-ne" aria-hidden="true"></i></span></button>
+          <div class="gallery-side">
+            <button type="button" class="gallery-image" data-photo="1"><img src="/media/tool-assembly.webp" width="1175" height="1080" alt="Close-up of the belt, slide mechanism, and tooling" loading="lazy"><span>Belt-driven tool assembly <i class="ui-arrow arrow-ne" aria-hidden="true"></i></span></button>
+            <button type="button" class="gallery-image" data-photo="2"><img src="/media/concept-board.webp" width="1500" height="1000" alt="Labeled concept illustration of the complete agricultural rover system" loading="lazy"><span>System concept illustration <i class="ui-arrow arrow-ne" aria-hidden="true"></i></span></button>
+          </div>
+        </div>
+        <div class="development">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Development status</p><h3>Prototype to field trials</h3></div>
+          <div><h4>Visible in the prototype</h4><p>Wheeled metal chassis, camera mount, articulated arm, tool assembly and onboard electronics.</p></div>
+          <div><h4>Documented design</h4><p>Soil and environmental readings, drill and seed dispenser, moisture-based irrigation, and a remote dashboard.</p></div>
+          <div><h4>Validation and roadmap</h4><p>GPS mapping and autonomous navigation, weed and disease detection, and variable-rate spraying require further integration or field validation.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap closing-inner"><div><p class="eyebrow"><span class="rule-mark"></span> Project documentation</p><h2>AGRONOVA</h2><p>Review the project objectives or explore the rover’s technical measurements.</p></div><a class="button primary" href="#overview">Back to project overview <span aria-hidden="true">↑</span></a></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="#top"><img src="/media/agronova-mark.png" alt="" width="29" height="29">AGRO<span>NOVA</span></a><p>Modular precision agriculture rover</p><a href="#top" class="text-link">Back to top <span aria-hidden="true">↑</span></a></div></footer>
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <div class="dialog-top"><h2 id="photo-title"></h2><button type="button" data-close-photo aria-label="Close image">×</button></div>
+    <img alt="" id="photo-large">
+    <p id="photo-description"></p>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

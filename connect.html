@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a100c">
+  <meta name="description" content="Every way to connect the AgroNova robot: online from anywhere, on the robot's own hotspot, a demo without hardware, and the advanced sensor relay.">
+  <link rel="icon" href="/media/agronova-mark.png" type="image/png">
+  <title>Connect a Robot — AgroNova</title>
+</head>
+<body class="page connect-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="AgroNova home"><img src="/media/agronova-mark.png" alt="" width="32" height="32">AGRO<span>NOVA</span></a>
+      <nav class="page-nav" aria-label="Main navigation">
+        <a href="/">Home</a><a href="/explore.html">Explore</a><a href="/plant-doctor.html">Plant Doctor</a><a href="/technology.html">Technology</a><a href="/team.html">Team</a><a href="/achievements.html">Achievements</a><a href="/connect.html" aria-current="page">Connect</a>
+      </nav>
+      <a class="header-link" href="/dashboard.html">Mission Control <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="eyebrow"><span class="rule-mark"></span> Connect the hardware</p>
+        <h1>LINK THE<br><span>ROBOT.</span></h1>
+        <p class="lead">Pick the way that fits where you are. Every option opens in Mission Control, where you see the sensors and camera and drive each tool.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap">
+        <div class="card-grid connect-ways">
+          <article class="info-card way-card"><span class="kicker">Recommended</span><h3>Online, from anywhere</h3><p>The robot joins an internet Wi-Fi once, then meets the website through a free cloud broker. Commands are signed with the robot's secret key.</p><a class="button primary" href="/dashboard.html">Open Mission Control <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a></article>
+          <article class="info-card way-card"><span class="kicker">Next to the robot</span><h3>Robot hotspot (IP)</h3><p>Join the robot's Wi-Fi <b>AgroNova</b> (password <code>12345678</code>) and open <code>192.168.4.1</code>. No internet needed.</p><a class="button ghost" href="/dashboard.html#ip">Connect by IP <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a></article>
+          <article class="info-card way-card"><span class="kicker">No hardware</span><h3>Demo robot</h3><p>Practise with a simulated robot: every sensor, the camera view and all the controls, right in the browser.</p><a class="button ghost" href="/dashboard.html#demo">Start the demo <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a></article>
+        </div>
+
+        <p class="group-title">First-time setup (once)</p>
+        <ol class="setup-steps">
+          <li><span>1</span><div><h3>Upload the firmware</h3><p>Arduino IDE, board <b>ESP32 Dev Module</b>, libraries <b>PubSubClient</b> and <b>ArduinoJson 7</b>, then upload <code>firmware/AgroNova/AgroNova.ino</code>.</p></div></li>
+          <li><span>2</span><div><h3>Join the robot hotspot</h3><p>On your phone, join Wi-Fi <b>AgroNova</b> with password <code>12345678</code>.</p></div></li>
+          <li><span>3</span><div><h3>Give it internet</h3><p>Open <code>192.168.4.1/wifi</code>, pick your router or a second phone's hotspot and press <b>Save and connect</b>.</p></div></li>
+          <li><span>4</span><div><h3>Open the website link</h3><p>When it shows <b>Online</b>, press <b>Copy link</b>, go back to mobile data and open it. Mission Control opens already paired.</p></div></li>
+        </ol>
+        <div class="cta-band"><p>Full step-by-step guide with the wiring, the camera bridge and troubleshooting is in the project repository (<code>docs/ROBOT-SETUP.md</code>).</p><a class="button ghost" href="https://github.com/Pranto-404/AgroNova/blob/main/docs/ROBOT-SETUP.md" target="_blank" rel="noopener">Read the guide <span class="ui-arrow arrow-ne" aria-hidden="true"></span></a></div>
+      </div>
+    </section>
+    <section class="robot-link section" id="robot-link" aria-labelledby="robot-link-title">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> Advanced · sensor relay</p><h2 id="robot-link-title">PAIR A SENSOR<br>DEVICE<span>.</span></h2></div>
+          <p>Pair the rover to see what its device reports. For full live control (camera, wheels, drill, seeder, pump, brushes and arm) open <a class="text-link" href="/dashboard.html">Mission Control <span aria-hidden="true">→</span></a></p>
+        </div>
+        <div class="link-grid">
+          <div class="link-panel">
+            <h3>Pair a rover</h3>
+            <form id="robot-pair">
+              <label for="robot-code">Device pairing code</label>
+              <input id="robot-code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" placeholder="24 characters from the device">
+              <label for="robot-ip">Robot LAN IP <span>optional</span></label>
+              <input id="robot-ip" type="text" autocomplete="off" spellcheck="false" maxlength="15" placeholder="e.g. 192.168.1.25" aria-describedby="robot-ip-help">
+              <label for="robot-port">Robot LAN port <span>optional for bridges</span></label>
+              <input id="robot-port" type="number" min="1" max="65535" step="1" inputmode="numeric" placeholder="e.g. 80">
+              <p id="robot-ip-help">Leave both fields blank to use the address the connector reports.</p>
+              <div class="robot-buttons"><button type="submit" id="robot-connect" disabled>Connect robot</button><button type="button" id="robot-disconnect" disabled>Disconnect</button></div>
+            </form>
+            <details class="robot-setup">
+              <summary>Set up a device</summary>
+              <p>Generate one device key for the connector. Keep it on the device. The pairing code is for this dashboard.</p>
+              <button type="button" id="robot-generate">Generate device key</button>
+              <div id="robot-generated" hidden>
+                <label for="robot-device-key">Device key <span>keep private</span></label>
+                <input type="password" id="robot-device-key" readonly>
+                <div class="robot-buttons"><button type="button" id="robot-copy">Copy key</button><button type="button" id="robot-reveal" aria-pressed="false">Show key</button></div>
+                <p>Pairing code <code id="robot-generated-code"></code></p>
+              </div>
+              <p class="robot-copy-status" id="robot-copy-status" role="status"></p>
+              <div class="robot-setup-methods">
+                <article>
+                  <h4>ESP32 firmware</h4>
+                  <p>The starter reports Wi‑Fi status and IP in Serial Monitor at 115200 baud. Add the relay call and your existing sensor readings to the rover firmware.</p>
+                  <a class="text-link" href="/connect/AgroNovaRelay.ino" download>Download ESP32 starter <span aria-hidden="true">↓</span></a>
+                </article>
+                <article>
+                  <h4>Existing LAN sensor API</h4>
+                  <p>Run the bridge from a computer on the same Wi‑Fi. Point it to the rover’s existing read-only JSON path and enter the device key at the prompt.</p>
+                  <a class="text-link" href="/connect/agronova-bridge.py" download>Download Python bridge <span aria-hidden="true">↓</span></a>
+                </article>
+              </div>
+              <a class="text-link robot-guide" href="/connect/robot-connection.md" target="_blank" rel="noopener">Setup and telemetry fields <span aria-hidden="true">↗</span></a>
+            </details>
+          </div>
+          <div class="link-panel link-live">
+            <div class="link-live-head"><h3>Device feed</h3><span id="robot-status" data-state="idle" role="status">Not paired</span></div>
+            <dl class="link-device">
+              <div><dt>Reported LAN address</dt><dd id="robot-reported-ip">—</dd></div>
+              <div><dt>Source</dt><dd id="robot-source">—</dd></div>
+              <div><dt>Last heartbeat</dt><dd id="robot-seen">—</dd></div>
+              <div><dt>Last sensor sample</dt><dd id="robot-sampled">—</dd></div>
+            </dl>
+            <div class="link-readings" id="robot-readings" aria-label="Latest readings"></div>
+            <p id="robot-status-detail" role="status">Start the device connector, then enter its pairing code.</p>
+            <div class="robot-buttons robot-requests"><button type="button" id="robot-ping" disabled>Ping device</button><button type="button" id="robot-refresh" disabled>Request sensor update</button></div>
+            <p id="robot-command-result" aria-live="polite">No device response yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="/"><img src="/media/agronova-mark.png" alt="" width="29" height="29">AGRO<span>NOVA</span></a>
+      <p>BUBT, Rupnagar, Mirpur-2, Dhaka, Bangladesh</p>
+      <a href="#main" class="text-link">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+  <script type="module" src="/src/connect.js"></script>
+</body>
+</html>

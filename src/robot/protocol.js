@@ -156,7 +156,7 @@ export function cameraPlan(url, pageProtocol = "https:") {
   if (!["http:", "https:"].includes(parsed.protocol)) return { kind: "unsupported", url };
   const blocked = pageProtocol === "https:" && parsed.protocol === "http:";
   const path = parsed.pathname.toLowerCase();
-  const isGo2rtc = path === "/" || path.endsWith("/stream.html") || parsed.port === "1984";
+  const isGo2rtc = path === "/" || path.endsWith("/stream.html") || parsed.port === "1984" || parsed.port === "1990";
   const isImage = /mjpe?g|stream|snapshot|\.jpg|video|capture|cgi/.test(path + parsed.search) && !isGo2rtc;
   if (blocked) return { kind: "blocked", url };
   if (isGo2rtc) {
@@ -164,4 +164,36 @@ export function cameraPlan(url, pageProtocol = "https:") {
     return { kind: "frame", url: base };
   }
   return { kind: isImage ? "image" : "frame", url };
+}
+
+export const camTopic = id => `${TOPIC_ROOT}/${id}/cam`;
+
+// The camera launcher publishes its current bridge address (which changes on every
+// start) as a retained MQTT message. Accept only tunnel or local-network addresses,
+// so a stranger on the public broker cannot point the page at another site.
+export function cameraFromMessage(payload) {
+  let text = String(payload ?? "").trim();
+  if (text.startsWith("{")) {
+    try { text = String(JSON.parse(text).url ?? ""); } catch { return ""; }
+  }
+  let url;
+  try { url = new URL(text); } catch { return ""; }
+  const host = url.hostname.toLowerCase();
+  const tunnel = /(^|\.)(trycloudflare\.com|lhr\.life|localhost\.run)$/.test(host);
+  const local = host === "localhost" || /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)
+    || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+  if (url.protocol === "https:" && (tunnel || local)) return url.origin;
+  if (url.protocol === "http:" && local) return url.origin;
+  return "";
+}
+
+// With the robot key saved, also require the launcher's signature:
+// sig = HMAC-SHA256(key, "<url>|<t>") in lowercase hex.
+export async function verifiedCamera(payload, key) {
+  const origin = cameraFromMessage(payload);
+  if (!origin || !key) return origin;
+  let message;
+  try { message = JSON.parse(String(payload)); } catch { return ""; }
+  if (typeof message.sig !== "string" || message.t == null) return "";
+  return (await hmacHex(key, `${message.url}|${message.t}`)) === message.sig.toLowerCase() ? origin : "";
 }

@@ -1,0 +1,92 @@
+/* Mission Control "pilot" layout for the AgroNova rover (data-robot=rc).
+   Camera first and compact, controls right under the thumb, STOP ALL always reachable. */
+html .dash-page .dash-body > .wrap { display: flex; flex-direction: column; }
+html [data-robot=rc] .dash-body > .wrap > .dash-grid.top { order: 1; }
+html [data-robot=rc] .dash-body > .wrap > .rc-console { order: 2; }
+html [data-robot=rc] .dash-body > .wrap > .robot-facts { order: 3; margin-top: 12px; }
+html [data-robot=rc] .dash-body > .wrap > * { order: 4; }
+
+/* Camera card tools: hide, fullscreen. */
+.cam-tools { display: flex; gap: 6px; margin-left: auto; }
+.cam-tools button { min-width: 36px; height: 32px; padding: 0 10px; border: 1px solid #ffffff26; border-radius: 999px; background: #ffffff0a; color: var(--text); font-size: 13px; cursor: pointer; }
+.cam-tools .cam-leaf { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid #c8f56066; border-radius: 999px; background: #c8f56014; color: var(--green); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.cam-tools .cam-leaf[hidden], .cam-tools button[hidden] { display: none; }
+.cam-tools button:hover { border-color: var(--green); color: var(--green); }
+.camera-card > header { flex-wrap: wrap; }
+.camera-card.is-collapsed .camera-view, .camera-card.is-collapsed .camera-form, .camera-card.is-collapsed #camera-hint { display: none; }
+.camera-view:fullscreen { aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
+
+/* Desktop and tablets: camera on the left, controls on the right. */
+@media (min-width: 1100px) {
+  html [data-robot=rc] .dash-body > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: "cam ctl" "facts facts";
+    column-gap: 14px;
+    align-items: start;
+  }
+  html [data-robot=rc] .dash-body > .wrap > .dash-grid.top { grid-area: cam; position: sticky; top: 86px; margin: 0; }
+  html [data-robot=rc] .dash-body > .wrap > .rc-console { grid-area: ctl; margin: 0; }
+  html [data-robot=rc] .dash-body > .wrap > .robot-facts { grid-area: facts; }
+  html [data-robot=rc] .camera-card { max-width: none; }
+  html [data-robot=rc] .rc-grid { grid-template-columns: minmax(0, 1fr); }
+  html [data-robot=rc] .rc-drive { grid-template-columns: minmax(170px, 220px) minmax(0, 1fr); }
+}
+
+/* Phones: a compact camera stays pinned at the top while you drive. */
+@media (max-width: 900px) {
+  html [data-robot=rc] .dash-body { padding-top: 10px; padding-bottom: 96px; }
+  html [data-robot=rc] .dash-body > .wrap > .dash-grid.top {
+    position: sticky;
+    top: var(--pilot-top, 100px);
+    z-index: 5;
+    margin: 0 calc(var(--gutter) * -1) 10px;
+    padding: 6px var(--gutter) 8px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  html [data-robot=rc] .camera-card { padding: 0; border: 0; background: none; gap: 6px; }
+  html [data-robot=rc] .camera-card h2 { font-size: 18px; }
+  html [data-robot=rc] .camera-view { aspect-ratio: auto; height: min(30vh, 56vw); border-radius: 12px; }
+  html [data-robot=rc] .camera-empty { padding: 10px; font-size: 12px; }
+  html [data-robot=rc] .camera-form { grid-template-columns: 1fr auto; }
+  html [data-robot=rc] .camera-form input { grid-column: auto; min-height: 36px; }
+  html [data-robot=rc] .camera-form .ghost, html [data-robot=rc] #camera-hint { display: none; }
+  html [data-robot=rc] .camera-card.has-stream .camera-form { display: none; }
+
+  html [data-robot=rc] .rc-facts { display: none; }
+  html [data-robot=rc] .rc-console .form-hint { display: none; }
+  html [data-robot=rc] .rc-grid { gap: 10px; }
+  html [data-robot=rc] .dash-card { padding: 12px; gap: 10px; }
+  html [data-robot=rc] .rc-source { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  html [data-robot=rc] .rc-source > header, html [data-robot=rc] .rc-source > .small { grid-column: 1 / -1; }
+  html [data-robot=rc] .rc-source .rc-seg { grid-column: 1 / -1; }
+  html [data-robot=rc] .rc-source .rc-arm { grid-column: 1 / -1; }
+  html [data-robot=rc] .rc-drive { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  html [data-robot=rc] .rc-drive .joystick { width: min(70vw, 240px); }
+  html [data-robot=rc] .rc-stack { width: 100%; }
+  html [data-robot=rc] .rc-move { text-align: center; }
+  html [data-robot=rc] .rc-seg .dash-btn { min-height: 46px; }
+
+  /* STOP ALL floats at the bottom of the screen, always one tap away. */
+  html [data-robot=rc] #rc-stop {
+    position: fixed;
+    z-index: 30;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    min-height: 58px;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px -8px #000c, 0 0 0 4px #0a100ccc;
+  }
+}
+
+/* Phone turned sideways: camera left, controls right, like a game pad. */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px) {
+  html [data-robot=rc] .dash-body > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  html [data-robot=rc] .dash-body > .wrap > .dash-grid.top { position: sticky; top: 8px; margin: 0; padding: 0; border: 0; }
+  html [data-robot=rc] .dash-body > .wrap > .robot-facts { grid-column: 1 / -1; }
+  html [data-robot=rc] .camera-view { height: calc(100vh - 90px); }
+  html [data-robot=rc] .dash-connect, html [data-robot=rc] .site-header { display: none; }
+  html [data-robot=rc] #rc-stop { left: auto; width: 46%; }
+}
