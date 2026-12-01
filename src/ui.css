@@ -50,3 +50,10 @@ html .page-nav a:active { transform: scale(.95); }
 /* Light theme touches that a colour swap alone does not cover. */
 html[data-theme="light"] img.invert-light { filter: invert(1); }
 html[data-theme="light"] .site-header { box-shadow: 0 1px 0 var(--c-0000000f, #0000000f); }
+
+/* Bangla: every font falls back to Noto Sans Bengali, with room for the script. */
+html body { --mono: "IBM Plex Mono", "Noto Sans Bengali Variable", monospace; --display: "Barlow Condensed", "Noto Sans Bengali Variable", "Arial Narrow", sans-serif; font-family: "Inter Variable", "Noto Sans Bengali Variable", system-ui, sans-serif; }
+html[lang="bn"] body :is(h1, h2, h3, .brand + *, .line) { line-height: 1.18 !important; letter-spacing: 0 !important; }
+html[lang="bn"] body :is(.eyebrow, .kicker, .section-kicker, .chapter-num, .hero-facts span, .page-nav a, .button, .dash-btn, .pd-btn, small, dt, th, label) { letter-spacing: 0 !important; text-transform: none; }
+html[lang="bn"] body h1 { font-size: clamp(40px, 5.4vw, 88px) !important; }
+html[lang="bn"] body h2 { font-size: clamp(28px, 4.2vw, 68px) !important; }

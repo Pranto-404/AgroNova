@@ -1,4 +1,5 @@
 // Header controls on every page: light/dark theme and English/Bangla.
+import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "./palette.css";
 import "./ui.css";
 import { getLang, setLang, tr } from "./i18n.js";
