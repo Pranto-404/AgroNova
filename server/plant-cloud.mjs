@@ -104,15 +104,26 @@ export async function geminiReport(b64, crop, species, diseases, key, model, lan
     generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
   });
   let last = "";
+  // Stay inside the function's 60 s limit: up to 25 s per model, 50 s in all.
+  const deadline = Date.now() + 50000;
   for (const m of modelOrder(model)) {
-    const r = await fetch(GEMINI + encodeURIComponent(m) + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body,
-      signal: AbortSignal.timeout(40000),
-    });
+    const left = deadline - Date.now();
+    if (left < 3000) break;
+    let r;
+    try {
+      r = await fetch(GEMINI + encodeURIComponent(m) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body,
+        signal: AbortSignal.timeout(Math.min(25000, left)),
+      });
+    } catch (e) {
+      last = `Gemini ${e.name === "TimeoutError" ? "timeout" : "network error"} (${m})`;
+      continue;
+    }
     if (!r.ok) {
-      last = `Gemini HTTP ${r.status} (${m})`;
+      const detail = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
+      last = `Gemini HTTP ${r.status} (${m}) ${detail}`.trim();
       if (RETRY.has(r.status)) continue;
       throw new Error(last);
     }

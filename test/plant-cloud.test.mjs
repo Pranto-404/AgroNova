@@ -98,3 +98,16 @@ test("prompt language follows lang and report keeps the page's field names", () 
   assert.equal(g.plant_bn, "Tomato");
   assert.equal(g.advice_bn, "Remove leaves.");
 });
+
+test("Gemini timeout moves on to the next model", async (t) => {
+  const { geminiReport } = await import("../server/plant-cloud.mjs");
+  let n = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    n++;
+    if (n === 1) { const e = new Error("timeout"); e.name = "TimeoutError"; throw e; }
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"disease":"Rust"}' }] } }] }));
+  });
+  const g = await geminiReport("AAAA", "x", null, null, "K", "gemini-flash-latest");
+  assert.equal(g.disease, "Rust");
+  assert.equal(g.model, "gemini-flash-lite-latest");
+});

@@ -207,7 +207,8 @@ function showHist(i){const e=loadHist()[i];if(!e){return;}
  $("gem").classList.add("hide");$("cloud").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
 $("hclr").onclick=()=>{if(confirm(tr("Delete all history?","সব ইতিহাস মুছে ফেলবেন?"))){putHist([]);renderHist();}};
 
-badge();renderHist();
+function idleMsg(){$("msg").textContent=tr("Upload a photo or start a camera.","ছবি দিন অথবা ক্যামেরা চালু করুন।");}
+idleMsg();badge();renderHist();
 
 // ---- Live person / animal detection on whichever camera is showing ----
 let stopDet=null;
@@ -267,4 +268,5 @@ window.addEventListener("langchange",()=>{
  if(robotLive){setLabel($("brobot"),"stop",tr("Stop robot camera","রোবট ক্যামেরা বন্ধ"));}else{setLabel($("brobot"),"rover",tr("Robot camera","রোবট ক্যামেরা"));}
  if(autoT){setLabel($("bauto"),"stop",tr("Stop auto scan (every 2 min)","অটো স্ক্যান বন্ধ (প্রতি ২ মিনিটে চলছে)"));}else{setLabel($("bauto"),"history",tr("Start auto scan","অটো স্ক্যান চালু"));}
  renderHist();badge();
+ if(!last&&$("res").classList.contains("hide")){idleMsg();}
  if(last&&!$("res").classList.contains("hide")){render(last,false);}});
