@@ -1,6 +1,7 @@
 import "./page.js";
 import "./plant-doctor.css";
 import { playLive, captureFrame } from "./live-video.js";
+import { watchCameraAddress } from "./camera-feed.js";
 
 // AgroNova Plant Doctor: offline colour analysis, optional Gemini AI (the
 // user's own key, kept in this browser only) and a local scan history.
@@ -203,9 +204,10 @@ function startRobot(base){
  if(stream){stopCam();}
  robotLive=true;$("rform").classList.add("hide");$("mst").textContent="";
  const v=$("rcam");v.dataset.base=base;
- stopLive=playLive(v,base,{onError:()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা আর ঠিকানাটা ঠিক কিনা দেখুন।";$("rform").classList.remove("hide");}}});
+ stopLive=playLive(v,base,{onError:()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা দেখুন। ব্রিজ নতুন করে চালু করলে নতুন ঠিকানাটা নিচে দিন।";$("rurl").value=base;$("rform").classList.remove("hide");}}});
  v.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("brobot").textContent="⏹ রোবট ক্যামেরা বন্ধ";
  try{localStorage.setItem("agronova.cameraLive",JSON.stringify(base));}catch(e){}}
+function saveCam(base){try{localStorage.setItem("agronova.camera",JSON.stringify(base));}catch(e){}}
 async function snapRobot(){
  const v=$("rcam");$("msg").textContent="রোবট ক্যামেরা থেকে ছবি নেওয়া হচ্ছে...";
  try{const c=await captureFrame(v.dataset.base,v);stopRobot();run(c);}
@@ -215,5 +217,9 @@ $("brobot").onclick=()=>{
  const base=camBase();
  if(base){startRobot(base);}else{$("rform").classList.toggle("hide");$("rurl").focus();}};
 $("rform").onsubmit=e=>{e.preventDefault();let base="";try{base=new URL($("rurl").value.trim()).origin;}catch(err){}
- if(!base){$("mst").textContent="⚠️ পুরো ঠিকানা দিন, যেমন https://abc.trycloudflare.com";return;}startRobot(base);};
-if(new URLSearchParams(location.search).get("cam")){const b=camBase();if(b){startRobot(b);}}
+ if(!base){$("mst").textContent="⚠️ পুরো ঠিকানা দিন, যেমন https://abc.trycloudflare.com";return;}saveCam(base);startRobot(base);};
+// Open the robot camera straight away when this browser already knows its address
+// (saved in Mission Control or here). Otherwise the address form is shown.
+{const b=camBase();if(b){startRobot(b);}else{$("rform").classList.remove("hide");$("mst").textContent="🤖 রোবট ক্যামেরা চালু করতে ক্যামেরা ব্রিজের ঠিকানা দিন (Mission Control এ দেওয়া থাকলে এখানে নিজে থেকেই চালু হবে)।";}}
+// The camera launcher shares each new bridge address over MQTT; switch to it.
+watchCameraAddress(origin=>{if(stream){return;}const v=$("rcam");if(robotLive&&v.dataset.base===origin){return;}stopRobot();startRobot(origin);});

@@ -63,3 +63,15 @@ test("camera plans respect mixed-content rules", () => {
   assert.equal(cameraPlan("rtsp://192.168.1.60/stream1", "https:").kind, "unsupported");
   assert.match(cameraPlan("http://192.168.0.107:1990", "http:").url, /:1990\/stream\.html\?src=agronova/);
 });
+
+test("camera address messages accept only tunnels and local addresses", async () => {
+  const { cameraFromMessage, camTopic } = await import("../src/robot/protocol.js");
+  assert.equal(camTopic("abc123"), "agronova/abc123/cam");
+  assert.equal(cameraFromMessage("https://abc-def.trycloudflare.com/stream.html"), "https://abc-def.trycloudflare.com");
+  assert.equal(cameraFromMessage('{"url":"https://x.lhr.life"}'), "https://x.lhr.life");
+  assert.equal(cameraFromMessage("http://192.168.1.20:1990"), "http://192.168.1.20:1990");
+  assert.equal(cameraFromMessage("https://evil.example.com"), "");
+  assert.equal(cameraFromMessage("http://abc.trycloudflare.com"), "");
+  assert.equal(cameraFromMessage("javascript:alert(1)"), "");
+  assert.equal(cameraFromMessage("{bad json"), "");
+});

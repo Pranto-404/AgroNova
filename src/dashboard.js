@@ -7,6 +7,7 @@ import "./dashboard.css";
 import "./theme.css";
 import "./pilot.css";
 import "./pilot.js";
+import { watchCameraAddress } from "./camera-feed.js";
 import {
   RC_MODES, RC_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, rcFrame, cameraPlan, makeCommand, mixDrive,
   normalizeId, normalizeKey, isRobotId, isRobotKey, parsePairing, validateCommand,
@@ -105,6 +106,7 @@ $("form-online").addEventListener("submit", event => {
   const username = $("robot-user").value.trim();
   const password = $("robot-pass").value;
   store.set("online", { id, key, broker, username });
+  followCameraFeed();
   store.set("auto", "online");
   start(createMqttTransport({ id, key, broker, username, password }, handlers));
 });
@@ -284,6 +286,20 @@ function showCamera(url) {
 }
 $("camera-url").value = cameraUrl;
 showCamera(cameraUrl);
+// The camera launcher publishes its new tunnel address on every start; follow it.
+let stopCameraFeed = () => {};
+function followCameraFeed() {
+  stopCameraFeed();
+  stopCameraFeed = watchCameraAddress(origin => {
+    cameraFromUser = true; // newer than the address the robot remembers
+    if (origin === cameraUrl) return;
+    cameraUrl = origin;
+    store.set("camera", origin);
+    $("camera-url").value = origin;
+    showCamera(origin);
+  });
+}
+followCameraFeed();
 $("camera-form").addEventListener("submit", event => {
   event.preventDefault();
   cameraUrl = $("camera-url").value.trim();

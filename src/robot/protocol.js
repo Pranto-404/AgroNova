@@ -165,3 +165,24 @@ export function cameraPlan(url, pageProtocol = "https:") {
   }
   return { kind: isImage ? "image" : "frame", url };
 }
+
+export const camTopic = id => `${TOPIC_ROOT}/${id}/cam`;
+
+// The camera launcher publishes its current bridge address (which changes on every
+// start) as a retained MQTT message. Accept only tunnel or local-network addresses,
+// so a stranger on the public broker cannot point the page at another site.
+export function cameraFromMessage(payload) {
+  let text = String(payload ?? "").trim();
+  if (text.startsWith("{")) {
+    try { text = String(JSON.parse(text).url ?? ""); } catch { return ""; }
+  }
+  let url;
+  try { url = new URL(text); } catch { return ""; }
+  const host = url.hostname.toLowerCase();
+  const tunnel = /(^|\.)(trycloudflare\.com|lhr\.life|localhost\.run)$/.test(host);
+  const local = host === "localhost" || /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)
+    || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+  if (url.protocol === "https:" && (tunnel || local)) return url.origin;
+  if (url.protocol === "http:" && local) return url.origin;
+  return "";
+}
