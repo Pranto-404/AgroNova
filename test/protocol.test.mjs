@@ -75,3 +75,16 @@ test("camera address messages accept only tunnels and local addresses", async ()
   assert.equal(cameraFromMessage("javascript:alert(1)"), "");
   assert.equal(cameraFromMessage("{bad json"), "");
 });
+
+test("signed camera messages are checked with the robot key", async () => {
+  const { verifiedCamera } = await import("../src/robot/protocol.js");
+  const key = "0123456789abcdef0123456789abcdef";
+  const url = "https://abc.trycloudflare.com";
+  const t = 1764620000000;
+  const sig = createHmac("sha256", key).update(`${url}|${t}`).digest("hex");
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t, sig }), key), url);
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t, sig: "00" + sig.slice(2) }), key), "");
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t }), key), "");
+  assert.equal(await verifiedCamera(url, key), "");
+  assert.equal(await verifiedCamera(JSON.stringify({ url, t, sig: "x" }), ""), url);
+});

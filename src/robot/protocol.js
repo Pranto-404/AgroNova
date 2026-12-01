@@ -186,3 +186,14 @@ export function cameraFromMessage(payload) {
   if (url.protocol === "http:" && local) return url.origin;
   return "";
 }
+
+// With the robot key saved, also require the launcher's signature:
+// sig = HMAC-SHA256(key, "<url>|<t>") in lowercase hex.
+export async function verifiedCamera(payload, key) {
+  const origin = cameraFromMessage(payload);
+  if (!origin || !key) return origin;
+  let message;
+  try { message = JSON.parse(String(payload)); } catch { return ""; }
+  if (typeof message.sig !== "string" || message.t == null) return "";
+  return (await hmacHex(key, `${message.url}|${message.t}`)) === message.sig.toLowerCase() ? origin : "";
+}
