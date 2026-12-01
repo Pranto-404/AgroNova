@@ -1,11 +1,11 @@
 /* Camera pan/tilt pad, drawn on the right side of the live video */
 .ptz { position: absolute; z-index: 3; right: 10px; top: calc(50% - 22px); transform: translateY(-50%); display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); grid-template-areas: ". u ." "l n r" ". d ."; gap: 3px; }
 .ptz[hidden] { display: none; }
-.ptz button { display: grid; place-items: center; padding: 0; border: 1px solid #ffffff55; border-radius: 50%; background: #0d150fb3; color: #f1f6ec; font-size: 15px; line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; backdrop-filter: blur(2px); }
-.ptz button:hover, .ptz button:active { border-color: var(--green, #d7fa57); color: var(--green, #d7fa57); background: #0d150fe6; }
-.ptz button:focus-visible { outline: 2px solid var(--green, #d7fa57); outline-offset: 1px; }
+.ptz button { display: grid; place-items: center; padding: 0; border: 1px solid var(--c-ffffff55); border-radius: 50%; background: var(--c-0d150fb3); color: var(--c-f1f6ec); font-size: 15px; line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; backdrop-filter: blur(2px); }
+.ptz button:hover, .ptz button:active { border-color: var(--green, var(--c-d7fa57)); color: var(--green, var(--c-d7fa57)); background: var(--c-0d150fe6); }
+.ptz button:focus-visible { outline: 2px solid var(--green, var(--c-d7fa57)); outline-offset: 1px; }
 .ptz [data-ptz=up] { grid-area: u; } .ptz [data-ptz=left] { grid-area: l; } .ptz [data-ptz=right] { grid-area: r; } .ptz [data-ptz=down] { grid-area: d; }
-.ptz-note { grid-area: n; display: grid; place-items: center; color: #e9f1e3cc; font: 500 9px/1 var(--mono, monospace); letter-spacing: .08em; pointer-events: none; }
+.ptz-note { grid-area: n; display: grid; place-items: center; color: var(--c-e9f1e3cc); font: 500 9px/1 var(--mono, monospace); letter-spacing: .08em; pointer-events: none; }
 @media (max-width: 560px) {
   .ptz { right: 6px; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); }
   .ptz button { font-size: 13px; }
