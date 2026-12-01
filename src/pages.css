@@ -55,3 +55,4 @@
   .header-inner { flex-wrap: wrap; height: auto; padding-block: 12px; row-gap: 8px; }
   .page-nav { order: 3; width: 100%; }
 }
+.team-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }

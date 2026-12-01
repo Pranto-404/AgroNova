@@ -5,6 +5,8 @@ import "./style.css";
 import "./pages.css";
 import "./dashboard.css";
 import "./theme.css";
+import "./pilot.css";
+import "./pilot.js";
 import {
   RC_MODES, RC_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, rcFrame, cameraPlan, makeCommand, mixDrive,
   normalizeId, normalizeKey, isRobotId, isRobotKey, parsePairing, validateCommand,

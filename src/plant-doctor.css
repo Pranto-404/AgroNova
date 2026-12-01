@@ -1,0 +1,78 @@
+/* AgroNova Plant Doctor, in the site theme. */
+.pd-page .hide { display: none !important; }
+.pd-page { font-family: "Inter Variable", "Noto Sans Bengali", system-ui, sans-serif; }
+
+.pd-hero {
+  padding: clamp(40px, 6vw, 90px) 0 clamp(28px, 4vw, 50px);
+  background:
+    radial-gradient(60% 90% at 90% 0%, #5fd38d1f, transparent 60%),
+    radial-gradient(50% 70% at 0% 100%, #c8f56014, transparent 60%),
+    var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.pd-hero-inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.pd-hero h1 { margin: 16px 0 18px; font: 700 clamp(52px, 7.5vw, 116px)/.86 var(--display); letter-spacing: -.01em; }
+.pd-hero h1 span { color: var(--green); }
+.pd-hero .lead { max-width: 620px; color: #c1ccbd; font-size: clamp(15px, 1.3vw, 18px); line-height: 1.7; }
+.pd-mode { padding: 8px 14px; border-radius: 999px; border: 1px solid #ffffff26; background: #ffffff0a; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.pd-mode[data-ai="true"] { border-color: #c8f56080; color: var(--green); background: #c8f56014; }
+
+.pd-body { padding: clamp(24px, 4vw, 56px) 0 clamp(50px, 7vw, 100px); }
+.pd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+.pd-card { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(165deg, #172219, #101813); min-width: 0; }
+.pd-wide { grid-column: 1 / -1; }
+.pd-kicker { color: var(--green); font: 500 11px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+
+.pd-view { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #050806; border: 1px solid var(--line); }
+.pd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pd-note { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.pd-note a { color: var(--green); text-decoration: underline; }
+.pd-status { display: block; margin-top: 10px; color: #f3d36b; font-size: 13px; line-height: 1.5; }
+.pd-status:empty { display: none; }
+
+.pd-field { display: grid; gap: 6px; margin-top: 14px; color: #c1d4bb; font: 500 11px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.pd-field select, .pd-field input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #0b120e; color: var(--text); font: 500 14px "Inter Variable", "Noto Sans Bengali", sans-serif; text-transform: none; letter-spacing: 0; }
+.pd-field select:focus-visible, .pd-field input:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: #ffffff08; color: var(--text); font: 650 14px "Inter Variable", "Noto Sans Bengali", sans-serif; cursor: pointer; transition: border-color .2s, background .2s; }
+.pd-btn:hover { border-color: var(--green); }
+.pd-btn.primary { background: var(--green); border-color: var(--green); color: var(--ink); }
+.pd-btn.primary:hover { background: #ddff8a; }
+.pd-btn.ghost { border-style: dashed; }
+.pd-btn.danger { border-color: #c6282880; color: #ffb4a8; }
+.pd-btn.danger:hover { background: #c628281f; border-color: #ef5350; }
+
+.pd-msg { margin-top: 10px; color: #dfe8da; line-height: 1.6; }
+.pd-msg:empty { display: none; }
+.pd-disease { margin: 12px 0 8px; font: 700 clamp(28px, 3vw, 38px)/1.05 "Inter Variable", "Noto Sans Bengali", sans-serif; letter-spacing: -.01em; }
+.pd-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 650; }
+.pd-tag.low { background: #2e7d32; }
+.pd-tag.medium { background: #c38a12; }
+.pd-tag.high { background: #c62828; }
+.pd-health { margin-top: 14px; color: #dfe8da; }
+.pd-bar { height: 12px; margin: 8px 0; border-radius: 999px; background: #ffffff14; overflow: hidden; }
+.pd-bar i { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .5s; }
+.pd-card h3 { margin: 18px 0 6px; font-size: 16px; }
+.pd-card p { line-height: 1.65; color: #d5ded1; }
+.pd-en { color: var(--muted) !important; font-size: 14px; }
+.pd-list, .pd-sec ul { margin: 6px 0; padding-left: 20px; color: #d5ded1; line-height: 1.6; }
+.pd-list small { display: block; color: var(--muted); }
+.pd-sec { margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--leaf); border-radius: 0 12px 12px 0; background: #0b120e; }
+.pd-sec h4 { margin: 0 0 4px; font-size: 14px; }
+.pd-sec p { margin: 0; }
+.pd-sec small { color: var(--muted); }
+
+.pd-hist-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pd-hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.pd-hi { position: relative; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: #0b120e; cursor: pointer; transition: border-color .2s; }
+.pd-hi:hover { border-color: #c8f56066; }
+.pd-hi img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.pd-hi small { color: var(--muted); font-size: 11.5px; }
+.pd-hi button { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #c62828; color: #fff; font-size: 13px; cursor: pointer; }
+
+.pd-dialog { width: min(440px, 92vw); padding: 20px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #111a14; color: var(--text); }
+.pd-dialog::backdrop { background: #050806d9; }
+.pd-dialog h3 { margin: 0 0 12px; font-size: 18px; }
+.pd-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pd-check input { width: 18px; height: 18px; accent-color: var(--green); }
+@media (max-width: 820px) { .pd-grid { grid-template-columns: minmax(0, 1fr); } }

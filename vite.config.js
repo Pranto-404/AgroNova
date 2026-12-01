@@ -14,6 +14,7 @@ export default defineConfig({
         achievements: page("achievements.html"),
         explore: page("explore.html"),
         connect: page("connect.html"),
+        plantDoctor: page("plant-doctor.html"),
       },
     },
   },
