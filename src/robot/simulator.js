@@ -104,10 +104,10 @@ export function createSimulatedRobot(handlers) {
   };
 }
 
-// A model of the AgroMonitor firmware (firmware/AgroMonitor), same rules:
+// A model of the AgroNova RC firmware (firmware/AgroNova), same rules:
 // the RC remote is the master, WEBSITE must be chosen and then armed, every
 // source switch disarms, and the robot stops if control frames stop arriving.
-export function createAgroMonitorSim(handlers, { timeoutMs = 1200 } = {}) {
+export function createRcRobotSim(handlers, { timeoutMs = 1200 } = {}) {
   const start = Date.now();
   const SAFE = { mode: 1, steer: 0, drive: 0, throttle: 0, height: 0, drill: 0, func: 1, arm1: 100, arm2: 100, arm3: 100 };
   const sim = {
@@ -122,7 +122,7 @@ export function createAgroMonitorSim(handlers, { timeoutMs = 1200 } = {}) {
 
   function state() {
     return {
-      kind: "agromonitor", id: "demo", fw: "AgroMonitor 2.2 (demo)", ip: "192.168.1.77", host: "192.168.4.1", ssid: "Demo Wi-Fi",
+      kind: "agronova-rc", id: "demo", fw: "AgroNova 2.2 (demo)", ip: "192.168.1.77", host: "192.168.4.1", ssid: "Demo Wi-Fi",
       rssi: -55 - Math.round(Math.random() * 6), up: Math.round((Date.now() - start) / 1000),
       ar: sim.armed ? 1 : 0, sw: sim.srcWeb ? 1 : 0, rc: sim.rc ? 1 : 0, on: sim.active ? 1 : 0, m: sim.sel.mode,
       sd: sim.seed ? 1 : 0, w: sim.water ? 1 : 0, ds: sim.active && sim.sel.mode === 2 ? drillSpeed(sim.sel.drill) : 0,
@@ -170,14 +170,14 @@ export function createAgroMonitorSim(handlers, { timeoutMs = 1200 } = {}) {
       const later = () => setTimeout(() => handlers.onState(state()), 80);
       switch (command.c) {
         case "ping": break;
-        case "stop": case "estop": case "amStop": disarm(); break;
-        case "amSrc":
+        case "stop": case "estop": case "rcStop": disarm(); break;
+        case "rcSrc":
           if (command.src === 1 && !sim.rc) return ack(command, false, "Turn on the RC remote first (the remote is the master)");
           sim.wantWeb = command.src === 1; break;
-        case "amArm":
+        case "rcArm":
           if (!sim.srcWeb) return ack(command, false, "Choose WEBSITE as control source first");
           sim.web = { ...SAFE }; sim.armed = true; sim.lastWeb = Date.now(); break;
-        case "amCtrl": {
+        case "rcCtrl": {
           if (!sim.armed || !sim.srcWeb) return ack(command, false, "Website is not armed");
           const [mode, steer, drive, throttle, height, drill, func, arm1, arm2, arm3] = command.v;
           sim.web = { mode, steer, drive, throttle, height, drill, func, arm1, arm2, arm3 };

@@ -1,5 +1,5 @@
 import { topics, signCommand, DEFAULT_BROKER } from "./protocol.js";
-import { createAgroMonitorSim, createSimulatedRobot } from "./simulator.js";
+import { createRcRobotSim, createSimulatedRobot } from "./simulator.js";
 
 // Every transport exposes: connect(), send(command), close() and calls
 // handlers.onState(state), handlers.onAck(ack), handlers.onLink(kind, detail).
@@ -103,7 +103,7 @@ export function createLocalTransport({ host, key }, handlers) {
 
 // Demo mode: an in-browser simulated rover, so every control can be tried without hardware.
 export function createDemoTransport({ robot: model } = {}, handlers) {
-  const robot = model === "agromonitor" ? createAgroMonitorSim(handlers) : createSimulatedRobot(handlers);
+  const robot = model === "rc" ? createRcRobotSim(handlers) : createSimulatedRobot(handlers);
   return {
     kind: "demo",
     async connect() {

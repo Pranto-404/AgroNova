@@ -6,7 +6,7 @@ import "./pages.css";
 import "./dashboard.css";
 import "./theme.css";
 import {
-  AM_MODES, AM_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, amFrame, cameraPlan, makeCommand, mixDrive,
+  RC_MODES, RC_SAFE, ARM_JOINTS, DEFAULT_BROKER, SENSORS, rcFrame, cameraPlan, makeCommand, mixDrive,
   normalizeId, normalizeKey, isRobotId, isRobotKey, parsePairing, validateCommand,
 } from "./robot/protocol.js";
 import { createDemoTransport, createLocalTransport, createMqttTransport } from "./robot/transports.js";
@@ -52,19 +52,19 @@ const handlers = {
     lastState = state;
     lastStateAt = Date.now();
     if (linkKind !== "robot") setLink("robot", `Receiving live data from ${state.id || "robot"}.`);
-    setRobotKind(state.kind === "agromonitor" ? "agromonitor" : "agronova");
-    if (state.kind === "agromonitor") renderAm(state);
+    setRobotKind(state.kind === "agronova-rc" ? "rc" : "sensors");
+    if (state.kind === "agronova-rc") renderRc(state);
     else render(state);
   },
   onAck(ack) {
     const sent = pendingAcks.get(ack.id);
     pendingAcks.delete(ack.id);
     const c = ack.c || sent?.c;
-    if (c === "amArm" && ack.ok) amSetArmed(true);
-    if (c === "amCtrl" && !ack.ok) {
-      amSetArmed(false);
-      if (Date.now() - amCtrlWarnAt < 3000) return;   // control frames repeat 5 times a second
-      amCtrlWarnAt = Date.now();
+    if (c === "rcArm" && ack.ok) rcSetArmed(true);
+    if (c === "rcCtrl" && !ack.ok) {
+      rcSetArmed(false);
+      if (Date.now() - rcCtrlWarnAt < 3000) return;   // control frames repeat 5 times a second
+      rcCtrlWarnAt = Date.now();
     }
     log(ack.ok ? "ok" : "warn", `${label(c)}: ${ack.ok ? "done" : ack.msg || "refused"}`);
   },
@@ -84,7 +84,7 @@ async function start(next) {
   }
 }
 function stop(announce = true) {
-  amSetArmed(false);
+  rcSetArmed(false);
   transport?.close();
   transport = null;
   lastState = null;
@@ -124,7 +124,7 @@ $("form-local").addEventListener("submit", event => {
   if (!window.open(url, "_blank")) location.href = url;
 });
 $("demo-start").addEventListener("click", () => start(createDemoTransport({}, handlers)));
-$("demo-am").addEventListener("click", () => start(createDemoTransport({ robot: "agromonitor" }, handlers)));
+$("demo-rc").addEventListener("click", () => start(createDemoTransport({ robot: "rc" }, handlers)));
 
 
 // ---------- commands ----------
@@ -132,7 +132,7 @@ const names = {
   drive: "Drive", stop: "Stop all", estop: "Emergency stop", drill: "Drill", auger: "Auger", seed: "Seed drop",
   pump: "Pump", brush: "Brushes", arm: "Arm", armPose: "Arm pose", auto: "Auto-watering", plant: "Plant sequence",
   camera: "Camera address", ping: "Ping",
-  amSrc: "Control source", amArm: "Arm website", amStop: "Stop all", amCtrl: "Control",
+  rcSrc: "Control source", rcArm: "Arm website", rcStop: "Stop all", rcCtrl: "Control",
 };
 const label = c => names[c] || c || "Command";
 
@@ -203,7 +203,7 @@ function driveTick() {
   send({ c: "drive", l, r }, { quiet: true });
 }
 function setDrive(x, y) {
-  if (robotKind === "agromonitor") { amStick(x, y); return; }
+  if (robotKind === "rc") { rcStick(x, y); return; }
   driveVector = { x, y };
   const moving = x !== 0 || y !== 0;
   if (moving && !driveTimer) { driveTick(); driveTimer = setInterval(driveTick, 200); }
@@ -436,115 +436,115 @@ setInterval(() => {
   }
 }, 1000);
 
-// ---------- AgroMonitor console (firmware/AgroMonitor) ----------
+// ---------- AgroNova RC console (firmware/AgroNova) ----------
 // Same flow as the robot's own page: choose WEBSITE, press ARM WEBSITE, then a
 // control frame with every value goes out 5 times a second while armed.
-let robotKind = "agronova";
-let amArmed = false;
-let amArmedAt = 0;
-let amCtrlWarnAt = 0;
-let amTimer = 0;
-const am = { ...AM_SAFE };
-const amCtl = () => document.querySelectorAll("#am-console .am-ctl");
+let robotKind = "sensors";
+let rcArmed = false;
+let rcArmedAt = 0;
+let rcCtrlWarnAt = 0;
+let rcTimer = 0;
+const rc = { ...RC_SAFE };
+const rcCtl = () => document.querySelectorAll("#rc-console .rc-ctl");
 
 function setRobotKind(kind) {
   if (kind === robotKind) return;
   robotKind = kind;
   document.body.dataset.robot = kind;
-  $("am-console").hidden = kind !== "agromonitor";
-  if (kind !== "agromonitor") amSetArmed(false);
+  $("rc-console").hidden = kind !== "rc";
+  if (kind !== "rc") rcSetArmed(false);
 }
 
-function amRefresh() {
-  for (const button of document.querySelectorAll("[data-am-mode]")) button.setAttribute("aria-pressed", String(Number(button.dataset.amMode) === am.mode));
-  for (const view of document.querySelectorAll("[data-am-view]")) view.hidden = Number(view.dataset.amView) !== am.mode;
-  for (const button of document.querySelectorAll("[data-am-func]")) button.setAttribute("aria-pressed", String(Number(button.dataset.amFunc) === am.func));
-  for (const field of ["throttle", "height", "drill"]) { $(`am-${field}`).value = am[field]; $(`am-${field}-out`).textContent = `${am[field]}%`; }
-  for (const field of ["arm1", "arm2", "arm3"]) { $(`am-${field}`).value = am[field]; $(`am-${field}-out`).textContent = `${am[field]}°`; }
-  let move = am.drive > 7 ? "FORWARD" : am.drive < -7 ? "REVERSE" : "STOP";
-  if (am.steer < -7) move += " + LEFT"; else if (am.steer > 7) move += " + RIGHT";
-  $("am-move").textContent = am.throttle < 3 ? "STOPPED" : move;
-  for (const control of amCtl()) control.disabled = !amArmed;
-  $("am-joy").dataset.locked = String(!amArmed);
-  $("am-mode-tag").textContent = amArmed ? AM_MODES[am.mode] : "Locked";
+function rcRefresh() {
+  for (const button of document.querySelectorAll("[data-rc-mode]")) button.setAttribute("aria-pressed", String(Number(button.dataset.rcMode) === rc.mode));
+  for (const view of document.querySelectorAll("[data-rc-view]")) view.hidden = Number(view.dataset.rcView) !== rc.mode;
+  for (const button of document.querySelectorAll("[data-rc-func]")) button.setAttribute("aria-pressed", String(Number(button.dataset.rcFunc) === rc.func));
+  for (const field of ["throttle", "height", "drill"]) { $(`rc-${field}`).value = rc[field]; $(`rc-${field}-out`).textContent = `${rc[field]}%`; }
+  for (const field of ["arm1", "arm2", "arm3"]) { $(`rc-${field}`).value = rc[field]; $(`rc-${field}-out`).textContent = `${rc[field]}°`; }
+  let move = rc.drive > 7 ? "FORWARD" : rc.drive < -7 ? "REVERSE" : "STOP";
+  if (rc.steer < -7) move += " + LEFT"; else if (rc.steer > 7) move += " + RIGHT";
+  $("rc-move").textContent = rc.throttle < 3 ? "STOPPED" : move;
+  for (const control of rcCtl()) control.disabled = !rcArmed;
+  $("rc-joy").dataset.locked = String(!rcArmed);
+  $("rc-mode-tag").textContent = rcArmed ? RC_MODES[rc.mode] : "Locked";
 }
 
-function amReset() {
-  Object.assign(am, AM_SAFE);
+function rcReset() {
+  Object.assign(rc, RC_SAFE);
   // Start the arm sliders where the arm really is, so it does not jump.
   const angles = lastState?.a;
-  if (Array.isArray(angles)) ["arm1", "arm2", "arm3"].forEach((field, index) => { am[field] = Number(angles[index]) || am[field]; });
-  $("am-knob").style.transform = "";
-  amRefresh();
+  if (Array.isArray(angles)) ["arm1", "arm2", "arm3"].forEach((field, index) => { rc[field] = Number(angles[index]) || rc[field]; });
+  $("rc-knob").style.transform = "";
+  rcRefresh();
 }
 
-function amSendFrame() {
-  if (amArmed) send({ c: "amCtrl", v: amFrame(am) }, { quiet: true });
+function rcSendFrame() {
+  if (rcArmed) send({ c: "rcCtrl", v: rcFrame(rc) }, { quiet: true });
 }
 
-function amSetArmed(on) {
-  if (on && !amArmed) { amReset(); amArmedAt = Date.now(); }
-  amArmed = on;
-  clearInterval(amTimer);
-  amTimer = on ? setInterval(amSendFrame, 200) : 0;
-  if (on) amSendFrame();
-  if (!on) { keys.clear(); $("am-knob").style.transform = ""; am.steer = am.drive = 0; }
-  amRefresh();
+function rcSetArmed(on) {
+  if (on && !rcArmed) { rcReset(); rcArmedAt = Date.now(); }
+  rcArmed = on;
+  clearInterval(rcTimer);
+  rcTimer = on ? setInterval(rcSendFrame, 200) : 0;
+  if (on) rcSendFrame();
+  if (!on) { keys.clear(); $("rc-knob").style.transform = ""; rc.steer = rc.drive = 0; }
+  rcRefresh();
 }
 
-function amStick(x, y) {
-  if (!amArmed || am.mode !== 1) return;
-  am.steer = Math.round(x * 100);
-  am.drive = Math.round(y * 100);
-  const radius = $("am-joy").getBoundingClientRect().width / 2;
-  $("am-knob").style.transform = `translate(${x * radius * .6}px, ${-y * radius * .6}px)`;
-  amRefresh();
+function rcStick(x, y) {
+  if (!rcArmed || rc.mode !== 1) return;
+  rc.steer = Math.round(x * 100);
+  rc.drive = Math.round(y * 100);
+  const radius = $("rc-joy").getBoundingClientRect().width / 2;
+  $("rc-knob").style.transform = `translate(${x * radius * .6}px, ${-y * radius * .6}px)`;
+  rcRefresh();
 }
 
-const amJoy = $("am-joy");
-function amJoyMove(event) {
-  const box = amJoy.getBoundingClientRect();
+const rcJoy = $("rc-joy");
+function rcJoyMove(event) {
+  const box = rcJoy.getBoundingClientRect();
   const radius = box.width / 2;
   let x = (event.clientX - box.left - radius) / radius;
   let y = (event.clientY - box.top - radius) / radius;
   const length = Math.hypot(x, y);
   if (length > 1) { x /= length; y /= length; }
-  amStick(Math.round(x * 100) / 100, Math.round(-y * 100) / 100);
+  rcStick(Math.round(x * 100) / 100, Math.round(-y * 100) / 100);
 }
-amJoy.addEventListener("pointerdown", event => { if (!amArmed) return; amJoy.setPointerCapture(event.pointerId); amJoyMove(event); });
-amJoy.addEventListener("pointermove", event => { if (amJoy.hasPointerCapture(event.pointerId)) amJoyMove(event); });
-for (const type of ["pointerup", "pointercancel"]) amJoy.addEventListener(type, () => amStick(0, 0));
+rcJoy.addEventListener("pointerdown", event => { if (!rcArmed) return; rcJoy.setPointerCapture(event.pointerId); rcJoyMove(event); });
+rcJoy.addEventListener("pointermove", event => { if (rcJoy.hasPointerCapture(event.pointerId)) rcJoyMove(event); });
+for (const type of ["pointerup", "pointercancel"]) rcJoy.addEventListener(type, () => rcStick(0, 0));
 
-for (const button of document.querySelectorAll("[data-am-mode]")) button.addEventListener("click", () => {
-  if (!amArmed) return;
-  Object.assign(am, { mode: Number(button.dataset.amMode), func: 1, steer: 0, drive: 0, throttle: 0 });
-  $("am-knob").style.transform = "";
-  amRefresh();
+for (const button of document.querySelectorAll("[data-rc-mode]")) button.addEventListener("click", () => {
+  if (!rcArmed) return;
+  Object.assign(rc, { mode: Number(button.dataset.rcMode), func: 1, steer: 0, drive: 0, throttle: 0 });
+  $("rc-knob").style.transform = "";
+  rcRefresh();
 });
-for (const button of document.querySelectorAll("[data-am-func]")) button.addEventListener("click", () => {
-  if (!amArmed) return;
-  am.func = Number(button.dataset.amFunc);
-  amRefresh();
+for (const button of document.querySelectorAll("[data-rc-func]")) button.addEventListener("click", () => {
+  if (!rcArmed) return;
+  rc.func = Number(button.dataset.rcFunc);
+  rcRefresh();
 });
-for (const input of document.querySelectorAll("#am-console input[data-am]")) input.addEventListener("input", () => {
-  am[input.dataset.am] = Number(input.value);
-  amRefresh();
+for (const input of document.querySelectorAll("#rc-console input[data-rc]")) input.addEventListener("input", () => {
+  rc[input.dataset.rc] = Number(input.value);
+  rcRefresh();
 });
 
-function amSource(src) {
-  amSetArmed(false);
-  send({ c: "amSrc", src });
+function rcSource(src) {
+  rcSetArmed(false);
+  send({ c: "rcSrc", src });
 }
-$("am-src-rc").addEventListener("click", () => amSource(0));
-$("am-src-web").addEventListener("click", () => amSource(1));
-$("am-arm").addEventListener("click", () => send({ c: "amArm" }));
-$("am-stop").addEventListener("click", () => { amSetArmed(false); send({ c: "amStop" }); });
+$("rc-src-rc").addEventListener("click", () => rcSource(0));
+$("rc-src-web").addEventListener("click", () => rcSource(1));
+$("rc-arm").addEventListener("click", () => send({ c: "rcArm" }));
+$("rc-stop").addEventListener("click", () => { rcSetArmed(false); send({ c: "rcStop" }); });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && amArmed) { amSetArmed(false); send({ c: "amStop" }, { quiet: true }); }
+  if (document.hidden && rcArmed) { rcSetArmed(false); send({ c: "rcStop" }, { quiet: true }); }
 });
-window.addEventListener("pagehide", () => { if (amArmed) send({ c: "amStop" }, { quiet: true }); });
+window.addEventListener("pagehide", () => { if (rcArmed) send({ c: "rcStop" }, { quiet: true }); });
 
-function renderAm(state) {
+function renderRc(state) {
   setFact("id", state.id || "—");
   setFact("ip", [state.ip, state.host && `hotspot ${state.host}`].filter(Boolean).join(" · ") || "—");
   setFact("rssi", signal(state.rssi));
@@ -554,32 +554,32 @@ function renderAm(state) {
 
   const rc = Boolean(state.rc), web = Boolean(state.sw), armedThere = Boolean(state.ar && state.sw);
   // The robot is the source of truth. Allow a moment after arming for its report to catch up.
-  if (amArmed && !armedThere && Date.now() - amArmedAt > 1500) {
-    amSetArmed(false);
+  if (rcArmed && !armedThere && Date.now() - rcArmedAt > 1500) {
+    rcSetArmed(false);
     log("warn", web ? "Website disarmed by the robot (link was too slow or STOP was pressed)." : "Control went back to the RC remote.");
   }
-  $("am-auth").textContent = !rc ? "NO REMOTE SIGNAL" : !web ? "RC REMOTE" : state.on ? "WEBSITE ACTIVE" : "SAFE IDLE";
-  $("am-rc").textContent = rc ? "Signal OK" : "No signal";
-  $("am-op").textContent = state.on ? AM_MODES[state.m] || "—" : "—";
-  $("am-cl").textContent = Number.isFinite(state.cl) ? String(state.cl) : "—";
-  $("am-src-tag").textContent = web ? "Website" : "Remote";
-  $("am-src-rc").setAttribute("aria-pressed", String(!web));
-  $("am-src-web").setAttribute("aria-pressed", String(web));
-  $("am-src-web").disabled = !rc && !web;
-  $("am-arm").disabled = !web || amArmed;
-  $("am-arm").textContent = amArmed ? "WEBSITE ARMED" : "ARM WEBSITE";
-  $("am-src-hint").textContent = !rc
+  $("rc-auth").textContent = !rc ? "NO REMOTE SIGNAL" : !web ? "RC REMOTE" : state.on ? "WEBSITE ACTIVE" : "SAFE IDLE";
+  $("rc-rc").textContent = rc ? "Signal OK" : "No signal";
+  $("rc-op").textContent = state.on ? RC_MODES[state.m] || "—" : "—";
+  $("rc-cl").textContent = Number.isFinite(state.cl) ? String(state.cl) : "—";
+  $("rc-src-tag").textContent = web ? "Website" : "Remote";
+  $("rc-src-rc").setAttribute("aria-pressed", String(!web));
+  $("rc-src-web").setAttribute("aria-pressed", String(web));
+  $("rc-src-web").disabled = !rc && !web;
+  $("rc-arm").disabled = !web || rcArmed;
+  $("rc-arm").textContent = rcArmed ? "WEBSITE ARMED" : "ARM WEBSITE";
+  $("rc-src-hint").textContent = !rc
     ? "No remote signal. Turn on the RC remote: it must be on before the website can take control."
     : !web ? "REMOTE has control. Choose WEBSITE to drive from here."
-    : amArmed ? "Website has control. Closing or hiding this page stops the rover."
+    : rcArmed ? "Website has control. Closing or hiding this page stops the rover."
     : "WEBSITE selected. Press ARM WEBSITE to start.";
-  $("am-seed").textContent = state.sd ? "DROPPING" : "REST";
-  $("am-water").textContent = state.w ? "ON" : "OFF";
-  $("am-ds").textContent = `${state.ds || 0}%`;
+  $("rc-seed").textContent = state.sd ? "DROPPING" : "REST";
+  $("rc-water").textContent = state.w ? "ON" : "OFF";
+  $("rc-ds").textContent = `${state.ds || 0}%`;
   const angles = Array.isArray(state.a) ? state.a : [];
-  $("am-arm-now").textContent = `Arm now: ${angles.map(value => `${value}°`).join(" / ") || "— / — / —"}`;
+  $("rc-arm-now").textContent = `Arm now: ${angles.map(value => `${value}°`).join(" / ") || "— / — / —"}`;
 }
-amRefresh();
+rcRefresh();
 
 // ---------- log ----------
 function log(kind, text) {
@@ -626,9 +626,9 @@ if (pairing) {
   $("form-online").requestSubmit();
 } else if (location.hash === "#ip") {
   chooseMode("local");
-} else if (location.hash === "#demo" || location.hash === "#demo-am") {
+} else if (location.hash === "#demo" || location.hash === "#demo-rc") {
   chooseMode("demo");
-  $(location.hash === "#demo" ? "demo-start" : "demo-am").click();
+  $(location.hash === "#demo" ? "demo-start" : "demo-rc").click();
 } else if (store.get("auto") === "online" && savedOnline && isRobotId(savedOnline.id)) {
   $("form-online").requestSubmit();
 }

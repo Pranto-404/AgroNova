@@ -1,5 +1,5 @@
 // AgroNova robot protocol shared by the dashboard, the simulator and the tests.
-// The ESP32 firmware in firmware/AgroNova and firmware/AgroMonitor implements the same message shapes.
+// The ESP32 firmware in firmware/AgroNova and firmware/AgroNovaSensors implements the same message shapes.
 
 export const DEFAULT_BROKER = "wss://broker.hivemq.com:8884/mqtt";
 export const TOPIC_ROOT = "agronova";
@@ -34,15 +34,15 @@ export const ARM_POSES = {
   drop: { base: 160, shoulder: 80, elbow: 110, grip: 40 },
 };
 
-// AgroMonitor firmware (the team's RC + website rover, firmware/AgroMonitor).
+// AgroNova RC firmware (the team's RC + website rover, firmware/AgroNova).
 // One control frame carries every value, in this order, with these limits.
 // They match handleCtrl()/doCtrl() in the firmware.
-export const AM_FIELDS = ["mode", "steer", "drive", "throttle", "height", "drill", "func", "arm1", "arm2", "arm3"];
-export const AM_LIMITS = [[1, 3], [-100, 100], [-100, 100], [0, 100], [0, 100], [-100, 100], [1, 3], [0, 180], [100, 180], [100, 180]];
-export const AM_SAFE = { mode: 1, steer: 0, drive: 0, throttle: 0, height: 0, drill: 0, func: 1, arm1: 100, arm2: 100, arm3: 100 };
-export const AM_MODES = ["", "DRIVE", "FARM", "ARM"];
-export const amFrame = values => AM_FIELDS.map((field, index) => {
-  const [min, max] = AM_LIMITS[index];
+export const RC_FIELDS = ["mode", "steer", "drive", "throttle", "height", "drill", "func", "arm1", "arm2", "arm3"];
+export const RC_LIMITS = [[1, 3], [-100, 100], [-100, 100], [0, 100], [0, 100], [-100, 100], [1, 3], [0, 180], [100, 180], [100, 180]];
+export const RC_SAFE = { mode: 1, steer: 0, drive: 0, throttle: 0, height: 0, drill: 0, func: 1, arm1: 100, arm2: 100, arm3: 100 };
+export const RC_MODES = ["", "DRIVE", "FARM", "ARM"];
+export const rcFrame = values => RC_FIELDS.map((field, index) => {
+  const [min, max] = RC_LIMITS[index];
   return Math.min(max, Math.max(min, Math.round(Number(values[field]) || 0)));
 });
 
@@ -140,10 +140,10 @@ export function validateCommand(command) {
     case "armPose": return Object.hasOwn(ARM_POSES, command.pose);
     case "auto": return typeof command.irrigate === "boolean" && inRange(command.threshold, 5, 90);
     case "camera": return typeof command.url === "string" && command.url.length <= 200;
-    case "amSrc": return command.src === 0 || command.src === 1;
-    case "amArm": case "amStop": return true;
-    case "amCtrl": return Array.isArray(command.v) && command.v.length === AM_FIELDS.length &&
-      command.v.every((value, index) => Number.isInteger(value) && inRange(value, ...AM_LIMITS[index]));
+    case "rcSrc": return command.src === 0 || command.src === 1;
+    case "rcArm": case "rcStop": return true;
+    case "rcCtrl": return Array.isArray(command.v) && command.v.length === RC_FIELDS.length &&
+      command.v.every((value, index) => Number.isInteger(value) && inRange(value, ...RC_LIMITS[index]));
     default: return false;
   }
 }
