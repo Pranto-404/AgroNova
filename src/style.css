@@ -200,3 +200,9 @@ h1, h2, h3, h4, p { margin: 0; }
 .ui-arrow::before { width: 70%; height: 70%; right: 0; top: 0; border-top: 1px solid currentColor; border-right: 1px solid currentColor; }
 .ui-arrow::after { width: 123%; height: 1px; top: 48%; right: -12%; background: currentColor; transform: rotate(-45deg); }
 .ui-arrow.arrow-se { transform: rotate(90deg); }
+
+/* Links to the extra pages in the home navigation. */
+#site-nav { overflow-x: auto; scrollbar-width: none; }
+#site-nav a { white-space: nowrap; }
+#site-nav .nav-sep { flex: 0 0 1px; width: 1px; height: 14px; background: #4a584b; }
+@media (max-width: 1180px) { #site-nav a[href="#measurements"], #site-nav a[href="#overview"] { display: none; } }

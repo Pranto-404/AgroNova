@@ -1,0 +1,36 @@
+# AgroNova camera bridge (go2rtc)
+# Turns the PTZ Wi-Fi camera's RTSP stream into something a browser can play.
+#
+# 1. In the camera's phone app, create a "camera account" (Tapo: Camera Settings >
+#    Advanced Settings > Camera Account). Use those details below, not your cloud login.
+# 2. Put the camera's IP address (shown in the app or your router) below.
+# 3. Run start-camera.bat (Windows) or ./start-camera.sh (Mac/Linux).
+
+streams:
+  agronova:
+    # TP-Link Tapo C200/C210 and most ONVIF cameras:
+    - rtsp://CAMERA_USER:CAMERA_PASSWORD@192.168.1.60:554/stream1
+    # Imou / Dahua:   rtsp://admin:PASSWORD@192.168.1.60:554/cam/realmonitor?channel=1&subtype=1
+    # Hikvision/EZVIZ: rtsp://admin:VERIFICATION_CODE@192.168.1.60:554/Streaming/Channels/102
+    # ESP32-CAM (no RTSP needed, it is already MJPEG): http://192.168.1.61:81/stream
+
+api:
+  listen: ":1984"
+  origin: "*"
+  # Only the viewer pages are reachable. This blocks the config/admin API when the
+  # bridge is shared over the internet with the tunnel.
+  allow_paths:
+    - /stream.html
+    - /video-rtc.js
+    - /video-stream.js
+    - /api/ws
+    - /api/webrtc
+    - /api/frame.jpeg
+    - /api/stream.mjpeg
+
+webrtc:
+  candidates:
+    - stun:8555
+
+log:
+  level: warn

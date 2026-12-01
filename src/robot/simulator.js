@@ -1,0 +1,105 @@
+import { ARM_POSES, validateCommand } from "./protocol.js";
+
+// A small in-browser model of the rover. It follows the same rules as the firmware:
+// a drive command expires after 700 ms, the e-stop blocks every actuator, and the
+// planting sequence runs drill down → seed → drill up.
+export function createSimulatedRobot(handlers) {
+  const state = {
+    id: "demo", fw: "sim-1.0", ip: "192.168.1.77", host: "agronova.local", rssi: -58, up: 0,
+    s: { soilMoisture: 31, soilTemp: 24.6, soilPH: 6.6, soilEC: 410, n: 42, p: 18, k: 96, airTemp: 29.1, humidity: 71, distance: 120, battery: 12.4 },
+    a: { l: 0, r: 0, drill: "idle", drillPos: 0, auger: false, pump: false, brush: false, seedCount: 0, arm: { ...ARM_POSES.home }, estop: false, auto: { irrigate: false, threshold: 35 }, busy: null },
+    cam: { local: "", public: "" },
+  };
+  let driveUntil = 0;
+  let pumpUntil = 0;
+  let drillTarget = 0;
+  let sequence = null;
+  let tick;
+  const start = Date.now();
+  const noise = (value, amount, min, max) => Math.min(max, Math.max(min, value + (Math.random() - .5) * amount));
+  const ack = (command, ok, msg) => handlers.onAck({ id: command.id, c: command.c, ok, msg });
+
+  function stopAll() {
+    Object.assign(state.a, { l: 0, r: 0, auger: false, pump: false, brush: false, busy: null });
+    if (state.a.drill === "down") state.a.drill = "idle";
+    sequence = null;
+  }
+
+  function step() {
+    const now = Date.now();
+    const a = state.a;
+    state.up = Math.round((now - start) / 1000);
+    state.t = now;
+    if (now > driveUntil) { a.l = 0; a.r = 0; }
+    if (pumpUntil && now > pumpUntil) { a.pump = false; pumpUntil = 0; }
+    if (a.drill === "down" || a.drill === "up") {
+      a.drillPos += a.drill === "down" ? 10 : -12;
+      a.drillPos = Math.min(100, Math.max(0, a.drillPos));
+      if ((a.drill === "down" && a.drillPos >= drillTarget) || (a.drill === "up" && a.drillPos <= 0)) a.drill = "idle";
+    }
+    if (sequence) sequence();
+    const moving = Math.abs(a.l) + Math.abs(a.r);
+    const s = state.s;
+    s.soilMoisture = noise(s.soilMoisture + (a.pump ? 0.9 : -0.03), 0.4, 5, 95);
+    s.soilTemp = noise(s.soilTemp, 0.1, 15, 40);
+    s.soilPH = noise(s.soilPH, 0.04, 5, 8);
+    s.soilEC = noise(s.soilEC, 6, 100, 1500);
+    s.n = noise(s.n, 1, 5, 150); s.p = noise(s.p, .6, 3, 90); s.k = noise(s.k, 1.2, 20, 250);
+    s.airTemp = noise(s.airTemp, 0.15, 20, 40);
+    s.humidity = noise(s.humidity, 0.6, 30, 95);
+    s.distance = noise(moving ? s.distance - moving * 3 + (s.distance < 30 ? 90 : 0) : s.distance, 3, 8, 280);
+    s.battery = noise(s.battery - moving * 0.0004 - (a.pump ? 0.0003 : 0), 0.01, 10.5, 12.6);
+    state.rssi = Math.round(noise(state.rssi, 2, -75, -45));
+    if (a.auto.irrigate && !a.estop && !a.pump && s.soilMoisture < a.auto.threshold) {
+      a.pump = true;
+      pumpUntil = now + 4000;
+    }
+    handlers.onState(structuredClone(state));
+  }
+
+  function plant() {
+    const stages = [
+      () => { drillTarget = 100; state.a.drill = "down"; state.a.auger = true; },
+      () => state.a.drill === "idle",
+      () => { state.a.auger = false; state.a.seedCount += 1; },
+      () => { state.a.drill = "up"; },
+      () => state.a.drill === "idle",
+    ];
+    let index = 0;
+    state.a.busy = "plant";
+    sequence = () => {
+      const result = stages[index]();
+      if (result !== false) index++;
+      if (index >= stages.length) { state.a.busy = null; sequence = null; }
+    };
+  }
+
+  return {
+    start() { tick = setInterval(step, 250); step(); },
+    stop() { clearInterval(tick); },
+    receive(command) {
+      if (!validateCommand(command)) return ack(command, false, "Invalid command");
+      const a = state.a;
+      if (a.estop && !["estop", "ping", "stop", "camera"].includes(command.c)) return ack(command, false, "E-stop is active");
+      switch (command.c) {
+        case "ping": break;
+        case "stop": stopAll(); break;
+        case "estop": a.estop = command.on; if (command.on) stopAll(); break;
+        case "drive":
+          if (a.busy) return ack(command, false, "Busy planting");
+          a.l = command.l; a.r = command.r; driveUntil = Date.now() + 700; return;
+        case "drill": drillTarget = 100; a.drill = command.a === "stop" ? "idle" : command.a; break;
+        case "auger": a.auger = command.on; break;
+        case "brush": a.brush = command.on; break;
+        case "seed": a.seedCount += command.n; break;
+        case "pump": a.pump = command.on; pumpUntil = command.on && command.ms ? Date.now() + command.ms : 0; break;
+        case "arm": a.arm[command.j] = command.v; break;
+        case "armPose": Object.assign(a.arm, ARM_POSES[command.pose]); break;
+        case "auto": a.auto = { irrigate: command.irrigate, threshold: command.threshold }; break;
+        case "plant": if (a.busy) return ack(command, false, "Already planting"); plant(); break;
+        case "camera": state.cam.public = command.url; break;
+      }
+      ack(command, true, "OK");
+    },
+  };
+}
