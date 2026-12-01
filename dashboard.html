@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101611">
+  <meta name="description" content="AgroNova Mission Control: connect the rover over Wi-Fi, watch soil and camera data live, and drive the wheels, drill, seeder, pump, brushes and arm.">
+  <link rel="icon" href="/media/agronova-mark.png" type="image/png">
+  <title>Mission Control — AgroNova</title>
+</head>
+<body class="page dash-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="AgroNova home"><img src="/media/agronova-mark.png" alt="" width="32" height="32">AGRO<span>NOVA</span></a>
+      <nav class="page-nav" aria-label="Main navigation">
+        <a href="/">Home</a><a href="/dashboard.html" aria-current="page">Mission Control</a><a href="/technology.html">Technology</a><a href="/team.html">Team</a><a href="/achievements.html">Achievements</a>
+      </nav>
+      <span class="dash-pill" id="link-pill" data-state="idle">Not connected</span>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="dash-connect">
+      <div class="wrap">
+        <div class="dash-title">
+          <div>
+            <p class="eyebrow"><span class="rule-mark"></span> Live robot control</p>
+            <h1>MISSION CONTROL<span>.</span></h1>
+          </div>
+          <p>Turn the robot on. Once it has internet (set once on <code>192.168.4.1/wifi</code>), open its website link and everything connects here: control source, wheels, drill, seeder, pump, arm and camera.</p>
+        </div>
+
+        <div class="connect-card">
+          <div class="mode-tabs" role="tablist" aria-label="Connection mode">
+            <button type="button" role="tab" data-mode="online" aria-selected="true">Online <small>anywhere, via internet</small></button>
+            <button type="button" role="tab" data-mode="local" aria-selected="false">Robot IP <small>type IP, connect</small></button>
+            <button type="button" role="tab" data-mode="demo" aria-selected="false">Demo <small>try without robot</small></button>
+          </div>
+
+          <form id="form-online" class="connect-form" data-panel="online">
+            <label>Robot ID <input id="robot-id" autocomplete="off" spellcheck="false" maxlength="16" placeholder="e.g. am7f3a9c"></label>
+            <label>Robot key <input id="robot-key" type="password" autocomplete="off" spellcheck="false" maxlength="40" placeholder="32 characters, shown on the robot panel"></label>
+            <button type="submit" class="dash-btn primary">Connect</button>
+            <details class="advanced">
+              <summary>Advanced: own MQTT broker</summary>
+              <label>Broker WebSocket URL <input id="robot-broker" spellcheck="false" placeholder="wss://broker.hivemq.com:8884/mqtt"></label>
+              <label>Username <input id="robot-user" autocomplete="off"></label>
+              <label>Password <input id="robot-pass" type="password" autocomplete="off"></label>
+            </details>
+            <p class="form-hint">Tip: on the robot hotspot open <code>192.168.4.1/wifi</code>. Its website link fills these in for you. The key stays in this browser.</p>
+          </form>
+
+          <form id="form-local" class="connect-form" data-panel="local" hidden>
+            <label>Robot IP <input id="robot-host" spellcheck="false" inputmode="url" placeholder="192.168.4.1" value="192.168.4.1"></label>
+            <button type="submit" class="dash-btn primary" id="local-connect">Connect</button>
+            <p class="form-hint" id="local-hint">Connect your phone or laptop to the robot's Wi-Fi <b>AgroNova</b> (password <code>12345678</code>), type the robot's IP and press Connect. The robot's own control panel opens with every control. On the robot hotspot the IP is <code>192.168.4.1</code>. This works without internet. To use this website over the internet instead, see step 2 of the setup guide below.</p>
+          </form>
+
+          <div class="connect-form" data-panel="demo" hidden>
+            <p class="form-hint">Runs a simulated robot inside your browser so you can practise every control before the real robot is online. <b>AgroNova demo</b> is your current rover (RC + website). <b>Sensor version demo</b> shows the version with soil and air sensors.</p>
+            <div class="btn-row"><button type="button" class="dash-btn primary" id="demo-rc">AgroNova demo</button><button type="button" class="dash-btn" id="demo-start">Sensor version demo</button></div>
+          </div>
+
+          <div class="connect-foot">
+            <span id="link-detail">Choose a mode and connect.</span>
+            <button type="button" class="dash-btn ghost" id="disconnect" disabled>Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dash-body" id="console" aria-label="Robot console" data-connected="false">
+      <div class="wrap">
+        <dl class="robot-facts" id="robot-facts">
+          <div><dt>Robot</dt><dd data-fact="id">—</dd></div>
+          <div><dt>Wi-Fi IP</dt><dd data-fact="ip">—</dd></div>
+          <div><dt>Signal</dt><dd data-fact="rssi">—</dd></div>
+          <div><dt>Uptime</dt><dd data-fact="up">—</dd></div>
+          <div><dt>Firmware</dt><dd data-fact="fw">—</dd></div>
+          <div><dt>Last update</dt><dd data-fact="seen">—</dd></div>
+        </dl>
+
+        <section class="rc-console" id="rc-console" aria-label="Robot controls" hidden>
+          <dl class="robot-facts rc-facts">
+            <div><dt>Command authority</dt><dd id="rc-auth">—</dd></div>
+            <div><dt>RC remote</dt><dd id="rc-rc">—</dd></div>
+            <div><dt>Active operation</dt><dd id="rc-op">—</dd></div>
+            <div><dt>Hotspot phones</dt><dd id="rc-cl">—</dd></div>
+          </dl>
+          <div class="dash-grid rc-grid">
+            <article class="dash-card rc-source">
+              <header><h2>Control source</h2><span class="tag" id="rc-src-tag">Remote</span></header>
+              <p class="small" id="rc-src-hint">The RC remote drives by default. Choose WEBSITE to drive from here.</p>
+              <div class="rc-seg" role="group" aria-label="Control source">
+                <button type="button" class="dash-btn" id="rc-src-rc" aria-pressed="true">REMOTE</button>
+                <button type="button" class="dash-btn" id="rc-src-web" aria-pressed="false">WEBSITE</button>
+              </div>
+              <button type="button" class="dash-btn primary rc-arm" id="rc-arm" disabled>ARM WEBSITE</button>
+              <button type="button" class="estop" id="rc-stop">STOP ALL</button>
+              <p class="form-hint">The remote is the master: if its signal is lost, everything stops and control goes back to REMOTE. If this page is hidden or the internet drops for about 1 s, the rover stops and stays stopped until you arm again.</p>
+            </article>
+            <article class="dash-card rc-ops">
+              <header><h2>Operations</h2><span class="tag" id="rc-mode-tag">Locked</span></header>
+              <div class="rc-seg rc-modes" role="group" aria-label="Operation mode">
+                <button type="button" class="dash-btn rc-ctl" data-rc-mode="1" aria-pressed="true">01 DRIVE</button>
+                <button type="button" class="dash-btn rc-ctl" data-rc-mode="2" aria-pressed="false">02 FARM</button>
+                <button type="button" class="dash-btn rc-ctl" data-rc-mode="3" aria-pressed="false">03 ARM</button>
+              </div>
+              <div class="rc-view rc-drive" data-rc-view="1">
+                <div class="joystick" id="rc-joy" aria-label="Drive joystick. Use W A S D or arrow keys." tabindex="0"><div class="joy-knob" id="rc-knob"></div></div>
+                <div class="rc-stack">
+                  <label class="slider">Drive throttle <output id="rc-throttle-out">0%</output><input class="rc-ctl" type="range" id="rc-throttle" data-rc="throttle" min="0" max="100" value="0"></label>
+                  <p class="rc-move" id="rc-move">STOPPED</p>
+                  <p class="form-hint">Raise the throttle, then drag the joystick or hold W A S D. With throttle at 0 the wheels never move.</p>
+                </div>
+              </div>
+              <div class="rc-view" data-rc-view="2" hidden>
+                <div class="rc-two">
+                  <label class="slider">Drill lift (0 raised · 100 lowered) <output id="rc-height-out">0%</output><input class="rc-ctl" type="range" id="rc-height" data-rc="height" min="0" max="100" value="0"></label>
+                  <label class="slider">Drill motor (off until 60%) <output id="rc-drill-out">0%</output><input class="rc-ctl" type="range" id="rc-drill" data-rc="drill" min="0" max="100" value="0"></label>
+                </div>
+                <div class="rc-seg" role="group" aria-label="Seed or water">
+                  <button type="button" class="dash-btn rc-ctl" data-rc-func="1" aria-pressed="true">IDLE</button>
+                  <button type="button" class="dash-btn rc-ctl" data-rc-func="2" aria-pressed="false">SEED</button>
+                  <button type="button" class="dash-btn rc-ctl" data-rc-func="3" aria-pressed="false">WATER</button>
+                </div>
+                <p class="form-hint">Seed: hold SEED for 0.5 s for one drop. Press IDLE before the next drop. WATER runs the pump while selected.</p>
+                <dl class="rc-rows">
+                  <div><dt>Seed mechanism</dt><dd id="rc-seed">REST</dd></div>
+                  <div><dt>Water pump</dt><dd id="rc-water">OFF</dd></div>
+                  <div><dt>Drill motor speed</dt><dd id="rc-ds">0%</dd></div>
+                </dl>
+              </div>
+              <div class="rc-view" data-rc-view="3" hidden>
+                <div class="rc-three">
+                  <label class="slider">DOF 01 <output id="rc-arm1-out">100°</output><input class="rc-ctl" type="range" id="rc-arm1" data-rc="arm1" min="0" max="180" value="100"></label>
+                  <label class="slider">DOF 02 <output id="rc-arm2-out">100°</output><input class="rc-ctl" type="range" id="rc-arm2" data-rc="arm2" min="100" max="180" value="100"></label>
+                  <label class="slider">DOF 03 <output id="rc-arm3-out">100°</output><input class="rc-ctl" type="range" id="rc-arm3" data-rc="arm3" min="100" max="180" value="100"></label>
+                </div>
+                <p class="small" id="rc-arm-now">Arm now: — / — / —</p>
+                <p class="form-hint">Servos move 1° every 20 ms and hold their position outside ARM mode.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <div class="dash-grid top">
+          <article class="dash-card camera-card">
+            <header><h2>Camera</h2><span class="tag" id="cam-tag">No stream</span></header>
+            <div class="camera-view" id="camera-view">
+              <p class="camera-empty" id="camera-empty">Add the camera's stream address below. The robot also shares its saved camera address automatically.</p>
+            </div>
+            <form class="camera-form" id="camera-form">
+              <input id="camera-url" spellcheck="false" placeholder="https://…trycloudflare.com  or  http://192.168.1.60:1984" aria-label="Camera stream address">
+              <button type="submit" class="dash-btn">Show</button>
+              <button type="button" class="dash-btn ghost" id="camera-save" title="Store this address on the robot">Save on robot</button>
+              <a class="dash-btn ghost" id="camera-open" target="_blank" rel="noopener" hidden>Open in new tab</a>
+            </form>
+            <p class="form-hint" id="camera-hint">PTZ Wi-Fi cameras stream RTSP, which browsers cannot play. Run the free camera bridge (go2rtc) once on any laptop on the robot's Wi-Fi. See step 5 of the setup guide.</p>
+          </article>
+
+          <article class="dash-card drive-card">
+            <header><h2>Drive</h2><span class="tag" id="drive-tag">Stopped</span></header>
+            <div class="joystick" id="joystick" aria-label="Drive joystick. Use W A S D or arrow keys." tabindex="0">
+              <div class="joy-knob" id="joy-knob"></div>
+            </div>
+            <div class="drive-pad">
+              <button type="button" class="dash-btn" data-drive="0,1" aria-label="Forward">▲</button>
+              <button type="button" class="dash-btn" data-drive="-1,0" aria-label="Turn left">◀</button>
+              <button type="button" class="dash-btn" data-drive="0,0" aria-label="Stop">■</button>
+              <button type="button" class="dash-btn" data-drive="1,0" aria-label="Turn right">▶</button>
+              <button type="button" class="dash-btn" data-drive="0,-1" aria-label="Reverse">▼</button>
+            </div>
+            <label class="slider">Speed <output id="speed-out">60%</output><input type="range" id="speed" min="20" max="100" value="60"></label>
+            <p class="form-hint">Hold a button, drag the joystick or use W A S D. The robot stops by itself 0.7 s after you let go or if the connection drops.</p>
+            <button type="button" class="estop" id="estop" aria-pressed="false">EMERGENCY STOP</button>
+          </article>
+        </div>
+
+        <div class="sensor-grid" id="sensor-grid" aria-label="Live sensor readings"></div>
+
+        <div class="dash-grid tools">
+          <article class="dash-card">
+            <header><h2>Drill &amp; seeding</h2><span class="tag" id="drill-tag">Idle</span></header>
+            <div class="meter"><span id="drill-bar"></span></div>
+            <p class="small" id="drill-text">Depth 0% · Seeds planted 0</p>
+            <div class="btn-row">
+              <button type="button" class="dash-btn" data-cmd='{"c":"drill","a":"down"}'>Drill down</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"drill","a":"up"}'>Drill up</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"drill","a":"stop"}'>Stop drill</button>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="dash-btn" data-toggle="auger">Auger spin</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"seed","n":1}'>Drop 1 seed</button>
+              <button type="button" class="dash-btn primary" data-cmd='{"c":"plant"}'>Plant here (auto)</button>
+            </div>
+          </article>
+
+          <article class="dash-card">
+            <header><h2>Irrigation &amp; spray</h2><span class="tag" id="pump-tag">Pump off</span></header>
+            <div class="btn-row">
+              <button type="button" class="dash-btn" data-toggle="pump">Pump</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"pump","on":true,"ms":3000}'>Spray 3 s</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"pump","on":true,"ms":10000}'>Water 10 s</button>
+            </div>
+            <label class="check"><input type="checkbox" id="auto-irrigate"> Auto-water when soil is drier than</label>
+            <label class="slider">Threshold <output id="threshold-out">35%</output><input type="range" id="threshold" min="10" max="80" value="35"></label>
+            <p class="form-hint">Auto-watering runs on the robot itself, so it keeps working even if this page is closed.</p>
+          </article>
+
+          <article class="dash-card">
+            <header><h2>Weeding brushes</h2><span class="tag" id="brush-tag">Off</span></header>
+            <div class="btn-row">
+              <button type="button" class="dash-btn" data-toggle="brush">Brushes</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"stop"}'>Stop all tools</button>
+            </div>
+            <p class="form-hint">Spins the 5-finger brush head at the front of the tool plate.</p>
+          </article>
+
+          <article class="dash-card arm-card">
+            <header><h2>Robotic arm</h2><span class="tag" id="arm-tag">Home</span></header>
+            <div id="arm-sliders"></div>
+            <div class="btn-row">
+              <button type="button" class="dash-btn" data-cmd='{"c":"armPose","pose":"home"}'>Home</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"armPose","pose":"reach"}'>Reach</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"armPose","pose":"pick"}'>Pick</button>
+              <button type="button" class="dash-btn" data-cmd='{"c":"armPose","pose":"drop"}'>Drop</button>
+            </div>
+          </article>
+        </div>
+
+        <article class="dash-card chart-card">
+          <header><h2>Trends</h2>
+            <select id="chart-field" aria-label="Sensor to chart"></select>
+          </header>
+          <canvas id="chart" height="180" aria-label="Sensor trend chart"></canvas>
+        </article>
+
+        <article class="dash-card log-card">
+          <header><h2>Activity log</h2>
+            <div class="btn-row"><button type="button" class="dash-btn ghost" id="log-csv">Download sensor CSV</button><button type="button" class="dash-btn ghost" id="log-clear">Clear</button></div>
+          </header>
+          <ol id="log" class="log"></ol>
+        </article>
+      </div>
+    </section>
+
+    <section class="dash-guide section" id="setup">
+      <div class="wrap">
+        <div class="heading-row">
+          <div><p class="eyebrow"><span class="rule-mark"></span> First-time setup</p><h2>CONNECT THE<br>REAL ROBOT<span>.</span></h2></div>
+          <p>About 15 minutes, once. After this the robot rejoins the internet and the website by itself every time it powers on.</p>
+        </div>
+        <ol class="guide-steps">
+          <li><h3>Upload the firmware</h3><p>Open <code>firmware/AgroNova/AgroNova.ino</code> (your robot's own code with the website link added) in Arduino IDE. Install <b>PubSubClient</b> and <b>ArduinoJson</b> from Library Manager, pick <b>ESP32 Dev Module</b> and upload. Pins and the RC logic are unchanged.</p></li>
+          <li><h3>Give it internet, once</h3><p>Join the robot hotspot <b>AgroNova</b> (password <code>12345678</code>) and open <code>http://192.168.4.1/wifi</code>. Type your router's or a second phone's hotspot name and password and press <b>Save and connect</b>. The AgroNova hotspot stays on.</p></li>
+          <li><h3>Open the website link</h3><p>When that page says <b>Online</b>, press <b>Copy link</b>. Switch your phone back to mobile data or your Wi-Fi and open the link. This page opens already paired. Bookmark it. It now works from anywhere.</p></li>
+          <li><h3>Drive from the website</h3><p>Turn the RC remote on. Choose <b>WEBSITE</b>, press <b>ARM WEBSITE</b>, then use DRIVE, FARM and ARM. The remote stays the master: switch it off and the rover stops.</p></li>
+          <li><h3>Connect the camera</h3><p>Run the camera bridge on a laptop on the same Wi-Fi as the camera (<code>tools/camera-bridge</code>). Paste its https address in the Camera box. From then on the camera appears automatically in this browser.</p></li>
+        </ol>
+        <p class="guide-more">Full guide with wiring and troubleshooting: <a class="text-link" href="https://github.com/Pranto-404/AgroNova/blob/main/docs/ROBOT-SETUP.md" target="_blank" rel="noopener">docs/ROBOT-SETUP.md <span aria-hidden="true">↗</span></a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="/"><img src="/media/agronova-mark.png" alt="" width="29" height="29">AGRO<span>NOVA</span></a><p>Mission Control · Precision agriculture rover</p><a href="#top" class="text-link">Back to top <span aria-hidden="true">↑</span></a></div></footer>
+  <script type="module" src="/src/dashboard.js"></script>
+</body>
+</html>
