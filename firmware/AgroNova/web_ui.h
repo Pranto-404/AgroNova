@@ -60,8 +60,9 @@ a{color:var(--g)}
 <section><h2>Arm</h2><div id="arm"></div>
 <div class="row"><button data-c='{"c":"armPose","pose":"home"}'>Home</button><button data-c='{"c":"armPose","pose":"reach"}'>Reach</button><button data-c='{"c":"armPose","pose":"pick"}'>Pick</button><button data-c='{"c":"armPose","pose":"drop"}'>Drop</button></div></section>
 
-<section><h2>Wi-Fi</h2><p class="mut">Moving the robot to a new place? Forget this Wi-Fi and it reopens the <b>AgroNova-Setup</b> hotspot.</p>
-<button id="wifireset">Forget Wi-Fi</button><p class="mut" id="log"></p></section>
+<section><h2>Wi-Fi</h2><p class="mut">Robot hotspot <code id="hs">…</code> · Internet Wi-Fi <code id="inet">…</code></p>
+<p class="mut" id="inethelp">The website needs the robot to have internet. Give it your router or phone-hotspot Wi-Fi once.</p>
+<div class="row"><a id="setwifi" class="p" href="/wifi" style="padding:11px 14px;text-decoration:none;font-weight:700" hidden>Set internet Wi-Fi</a><button id="wifireset">Forget internet Wi-Fi</button></div><p class="mut" id="log"></p></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);let ws,st={},seq=0;
@@ -95,8 +96,10 @@ b.addEventListener("pointerdown",e=>{b.setPointerCapture(e.pointerId);setD(x,y)}
 $("sp").oninput=()=>$("spv").textContent=$("sp").value+"%";
 for(const j of J){const i=$("a_"+j);i.oninput=()=>{$("av_"+j).textContent=i.value+"°";send({c:"arm",j,v:+i.value})}}
 const auto=()=>send({c:"auto",irrigate:$("auto").checked,threshold:+$("th").value});$("auto").onchange=auto;$("th").onchange=auto;$("th").oninput=()=>$("thv").textContent=$("th").value+"%";
-$("wifireset").onclick=()=>{if(confirm("Forget Wi-Fi and restart into setup mode?"))fetch("/api/wifi-reset",{method:"POST"}).then(r=>r.text()).then(t=>$("log").textContent=t)};
+$("wifireset").onclick=()=>{if(confirm("Forget the internet Wi-Fi and restart? The robot hotspot stays on."))fetch("/api/wifi-reset",{method:"POST"}).then(r=>r.text()).then(t=>$("log").textContent=t)};
 fetch("/api/info").then(r=>r.json()).then(i=>{$("rid").textContent=i.id;$("rkey").textContent=i.key;$("cloud").textContent=i.mqtt?"online":"offline";$("link").href=i.link;
+$("hs").textContent=i.hotspot;$("inet").textContent=i.internet?i.wifi:"not connected";$("setwifi").hidden=!!i.internet;$("inethelp").hidden=!!i.internet;
+if(!i.internet){$("link").textContent="Online dashboard link (needs internet Wi-Fi first)"}
 $("copy").onclick=()=>{navigator.clipboard?navigator.clipboard.writeText(i.link).then(()=>$("copy").textContent="Copied"):prompt("Copy this link",i.link)}});
 connect();
 </script></body></html>)rawliteral";

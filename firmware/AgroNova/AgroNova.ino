@@ -1,9 +1,11 @@
 // =====================================================================
 //  AgroNova main controller firmware (ESP32)
 //
-//  Power on -> phone joins "AgroNova-Setup" -> pick your Wi-Fi -> done.
-//  After that the robot connects by itself every time:
-//    * Same Wi-Fi:  http://agronova.local  (own control panel, no internet needed)
+//  The robot always makes its own hotspot "agromonitor" (password 12345678):
+//    * Join it from a phone and open http://192.168.4.1 -> full control, no internet.
+//  Give it an internet Wi-Fi once (router or phone hotspot) on that page and it
+//  also links itself to the website:
+//    * Same Wi-Fi:  http://agronova.local
 //    * Anywhere:    the AgroNova website's Mission Control, over MQTT
 //
 //  Board:   ESP32 Dev Module (Arduino core 3.x, "esp32" by Espressif)
@@ -514,6 +516,8 @@ PubSubClient mqtt;
 String topicState, topicStatus, topicCmd, topicAck;
 unsigned long nextMqttTry = 0;
 bool networkStarted = false;
+bool webStarted = false;
+String apName = ROBOT_AP_NAME;
 
 void saveParams() {
   mqttHost = pMqttHost.getValue();
@@ -591,6 +595,40 @@ String pairingLink() {
   return link;
 }
 
+// Registers the panel and API routes on a web server. Used for the robot's own
+// server and for the setup portal's server, so the panel works with or without
+// an internet Wi-Fi.
+void addRoutes(WebServer& s, bool portal) {
+  WebServer* srv = &s;
+  if (!portal) srv->on("/", [srv] { srv->send_P(200, "text/html", PANEL_HTML); });
+  srv->on("/panel", [srv] { srv->send_P(200, "text/html", PANEL_HTML); });
+  srv->on("/api/state", [srv] { srv->sendHeader("Access-Control-Allow-Origin", "*"); srv->send(200, "application/json", stateJson()); });
+  srv->on("/telemetry", [srv] { srv->sendHeader("Access-Control-Allow-Origin", "*"); srv->send(200, "application/json", bridgeTelemetryJson()); });
+  srv->on("/api/info", [srv] {
+    JsonDocument doc;
+    doc["id"] = robotId;
+    doc["key"] = robotKey;
+    doc["link"] = pairingLink();
+    doc["broker"] = mqttHost + ":" + String(mqttPort);
+    doc["mqtt"] = mqtt.connected();
+    doc["internet"] = WiFi.status() == WL_CONNECTED;
+    doc["wifi"] = WiFi.status() == WL_CONNECTED ? WiFi.SSID() : String("");
+    doc["hotspot"] = apName;
+    String out;
+    serializeJson(doc, out);
+    srv->send(200, "application/json", out);
+  });
+  srv->on("/api/wifi-reset", HTTP_POST, [srv] {
+    srv->send(200, "text/plain", "Internet Wi-Fi forgotten. Restarting.");
+    stopAll();
+    delay(300);
+    wm.resetSettings();
+    ESP.restart();
+  });
+}
+
+// Runs once the robot has joined an internet Wi-Fi: local name, clock, own web
+// server, cloud link. The robot's own hotspot stays on as well.
 void startNetwork() {
   networkStarted = true;
   if (MDNS.begin(MDNS_NAME)) {
@@ -598,47 +636,29 @@ void startNetwork() {
     MDNS.addService("agronova", "tcp", WEBSOCKET_PORT);
   }
   configTime(0, 0, "pool.ntp.org", "time.google.com");
-
-  web.on("/", [] { web.send_P(200, "text/html", PANEL_HTML); });
-  web.on("/api/state", [] { web.sendHeader("Access-Control-Allow-Origin", "*"); web.send(200, "application/json", stateJson()); });
-  web.on("/telemetry", [] { web.sendHeader("Access-Control-Allow-Origin", "*"); web.send(200, "application/json", bridgeTelemetryJson()); });
-  web.on("/api/info", [] {
-    JsonDocument doc;
-    doc["id"] = robotId;
-    doc["key"] = robotKey;
-    doc["link"] = pairingLink();
-    doc["broker"] = mqttHost + ":" + String(mqttPort);
-    doc["mqtt"] = mqtt.connected();
-    String out;
-    serializeJson(doc, out);
-    web.send(200, "application/json", out);
-  });
-  web.on("/api/wifi-reset", HTTP_POST, [] {
-    web.send(200, "text/plain", "Wi-Fi forgotten. Restarting into setup mode.");
-    stopAll();
-    delay(300);
-    wm.resetSettings();
-    ESP.restart();
-  });
-  web.onNotFound([] { web.send(404, "text/plain", "Not found"); });
-  web.begin();
-  ws.begin();
-  ws.onEvent(onWs);
-
-  topicState = "agronova/" + robotId + "/state";
-  topicStatus = "agronova/" + robotId + "/status";
-  topicCmd = "agronova/" + robotId + "/cmd";
-  topicAck = "agronova/" + robotId + "/ack";
-  mqtt.setCallback(onMqtt);
-  mqtt.setBufferSize(1536);
-  mqtt.setKeepAlive(20);
-
   Serial.println();
   Serial.println("==== AgroNova online ====");
+  Serial.printf("Internet Wi-Fi: %s\n", WiFi.SSID().c_str());
   Serial.printf("Panel:     http://%s.local  or  http://%s\n", MDNS_NAME, WiFi.localIP().toString().c_str());
   Serial.printf("Robot ID:  %s\n", robotId.c_str());
-  Serial.printf("Robot key: %s\n", robotKey.c_str());
   Serial.printf("Dashboard: %s\n", pairingLink().c_str());
+}
+
+void startOwnWebServer() {
+  webStarted = true;
+  addRoutes(web, false);
+  web.onNotFound([] { web.send(404, "text/plain", "Not found"); });
+  web.begin();
+}
+
+void keepHotspotOn() {
+#if ROBOT_AP_ALWAYS_ON
+  static bool started = false;
+  if (started) return;
+  WiFi.mode(WIFI_AP_STA);
+  started = WiFi.softAP(apName.c_str(), ROBOT_AP_PASSWORD);
+  if (started) Serial.printf("Robot hotspot \"%s\" on, panel at http://%s\n", apName.c_str(), WiFi.softAPIP().toString().c_str());
+#endif
 }
 
 // ---------------------------------------------------------------------
@@ -660,11 +680,14 @@ void lcdTick() {
   static int page = 0;
   if (millis() < next) return;
   next = millis() + 2500;
+  page = (page + 1) % 3;
   if (WiFi.status() != WL_CONNECTED) {
-    lcdShow(SETUP_AP_NAME, "Pass " SETUP_AP_PASSWORD);
+    // No internet Wi-Fi: show how to reach the robot over its own hotspot.
+    if (page == 0) lcdShow("WiFi " + apName, "Pass " ROBOT_AP_PASSWORD);
+    else if (page == 1) lcdShow("Open 192.168.4.1", "for robot panel");
+    else lcdShow("No internet WiFi", "Set it in panel");
     return;
   }
-  page = (page + 1) % 3;
   if (act.estop) lcdShow("!! E-STOP ON !!", "Release in app");
   else if (page == 0) lcdShow(WiFi.localIP().toString(), String(MDNS_NAME) + ".local");
   else if (page == 1) lcdShow("ID " + robotId, mqtt.connected() ? "Cloud: online" : "Cloud: offline");
@@ -723,8 +746,40 @@ void setup() {
   pinMode(ULTRA_ECHO_PIN, INPUT);
 #endif
 
-  // Wi-Fi: saved network, or the "AgroNova-Setup" portal. Non-blocking so the
-  // robot stays safe and responsive while you set it up.
+  // Cloud topics (used once internet is available).
+  topicState = "agronova/" + robotId + "/state";
+  topicStatus = "agronova/" + robotId + "/status";
+  topicCmd = "agronova/" + robotId + "/cmd";
+  topicAck = "agronova/" + robotId + "/ack";
+  mqtt.setCallback(onMqtt);
+  mqtt.setBufferSize(1536);
+  mqtt.setKeepAlive(20);
+
+  // Local control over WebSocket works on the hotspot and on the internet Wi-Fi.
+  ws.begin();
+  ws.onEvent(onWs);
+
+  // Wi-Fi. The robot always runs its own hotspot (ROBOT_AP_NAME). For the
+  // website it also needs an internet Wi-Fi (router or phone hotspot), which is
+  // chosen once on the setup page at http://192.168.4.1. Non-blocking, so the
+  // robot stays safe and controllable while you set it up.
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.setSleep(false);   // lower latency for driving
+  if (!wm.getWiFiIsSaved()) {
+    // If a phone/router hotspot already uses our name, join it for internet
+    // and rename the robot's own hotspot so the two do not clash.
+    int found = WiFi.scanNetworks();
+    for (int i = 0; i < found; i++) {
+      if (WiFi.SSID(i) == ROBOT_AP_NAME) {
+        Serial.println("Found a hotspot called " ROBOT_AP_NAME ", joining it for internet");
+        WiFi.begin(ROBOT_AP_NAME, ROBOT_AP_PASSWORD);   // saved by the ESP32 for next boot
+        for (int t = 0; t < 60 && WiFi.status() != WL_CONNECTED; t++) delay(250);
+        apName = String(ROBOT_AP_NAME) + "-robot";
+        break;
+      }
+    }
+    WiFi.scanDelete();
+  }
   pMqttHost.setValue(mqttHost.c_str(), 64);
   pMqttPort.setValue(String(mqttPort).c_str(), 6);
   pMqttUser.setValue(mqttUser.c_str(), 48);
@@ -732,13 +787,18 @@ void setup() {
   pDash.setValue(dashboardUrl.c_str(), 120);
   for (auto* param : {&pMqttHost, &pMqttPort, &pMqttUser, &pMqttPass, &pCam, &pDash}) wm.addParameter(param);
   wm.setSaveParamsCallback(saveParams);
+  wm.setWebServerCallback([] { addRoutes(*wm.server, true); });
+  wm.setCustomMenuHTML("<form action='/panel' method='get'><button>Robot control panel</button></form><br>");
+  const char* menu[] = {"custom", "wifi", "param", "info", "restart"};
+  wm.setMenu(menu, 5);
   wm.setConfigPortalBlocking(false);
   wm.setConfigPortalTimeout(SETUP_PORTAL_SECONDS);
   wm.setHostname(MDNS_NAME);
-  wm.setTitle("AgroNova setup");
-  WiFi.setSleep(false);   // lower latency for driving
-  if (!wm.autoConnect(SETUP_AP_NAME, SETUP_AP_PASSWORD)) {
-    Serial.println("Setup portal running: join Wi-Fi \"" SETUP_AP_NAME "\", password \"" SETUP_AP_PASSWORD "\"");
+  wm.setTitle("AgroNova");
+  if (WiFi.status() == WL_CONNECTED || wm.autoConnect(apName.c_str(), ROBOT_AP_PASSWORD)) {
+    Serial.println("Joined internet Wi-Fi");
+  } else {
+    Serial.printf("No internet Wi-Fi yet. Join \"%s\" (password %s) and open http://192.168.4.1\n", apName.c_str(), ROBOT_AP_PASSWORD);
   }
 }
 
@@ -746,16 +806,25 @@ void loop() {
   unsigned long now = millis();
   wm.process();
 
-  if (WiFi.status() == WL_CONNECTED) {
-    if (!networkStarted) startNetwork();
-    web.handleClient();
-    ws.loop();
+  ws.loop();
+  const bool online = WiFi.status() == WL_CONNECTED;
+  const bool portal = wm.getConfigPortalActive() || wm.getWebPortalActive();
+  if (online && !networkStarted) startNetwork();
+  if (!portal) {
+    keepHotspotOn();                       // own hotspot + panel stay available
+    if (!webStarted) startOwnWebServer();  // port 80 is free once the setup page closes
+  }
+  if (webStarted) web.handleClient();
+  if (online) {
     connectMqtt();
     mqtt.loop();
-  } else if (act.l || act.r) {
-    act.l = act.r = 0;          // lost Wi-Fi: never keep driving blind
+  }
+  static bool wasOnline = false;
+  if (wasOnline && !online && !ws.connectedClients() && (act.l || act.r)) {
+    act.l = act.r = 0;                     // lost every link: never keep driving blind
     applyWheels();
   }
+  wasOnline = online;
 
   // Safety timers
   if ((act.l || act.r) && now > driveUntil) { act.l = act.r = 0; applyWheels(); }
@@ -779,15 +848,15 @@ void loop() {
   static unsigned long nextFast = 0, nextSlow = 0, nextState = 0;
   if (now >= nextFast) { nextFast = now + 200; readUltrasonic(); }
   if (now >= nextSlow) { nextSlow = now + 2000; readSlowSensors(); }
-  if (now >= nextState && networkStarted) {
+  if (now >= nextState) {
     nextState = now + STATE_INTERVAL_MS;
     String state = stateJson();
     ws.broadcastTXT(state);
-    if (mqtt.connected()) mqtt.publish(topicState.c_str(), state.c_str(), true);
+    if (online && mqtt.connected()) mqtt.publish(topicState.c_str(), state.c_str(), true);
   }
   lcdTick();
 
-  // Hold BOOT for 5 s to forget Wi-Fi and reopen the setup portal.
+  // Hold BOOT for 5 s to forget the internet Wi-Fi.
   static unsigned long pressedAt = 0;
   if (digitalRead(WIFI_RESET_PIN) == LOW) {
     if (!pressedAt) pressedAt = now;

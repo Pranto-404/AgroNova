@@ -52,10 +52,10 @@
           </form>
 
           <form id="form-local" class="connect-form" data-panel="local" hidden>
-            <label>Robot address <input id="robot-host" spellcheck="false" placeholder="agronova.local or 192.168.1.50" value="agronova.local"></label>
+            <label>Robot address <input id="robot-host" spellcheck="false" placeholder="agronova.local, 192.168.4.1 or 192.168.1.50" value="agronova.local"></label>
             <button type="button" class="dash-btn primary" id="open-panel">Open robot's own panel</button>
             <button type="submit" class="dash-btn" id="local-connect">Connect here</button>
-            <p class="form-hint" id="local-hint">Your phone or laptop must be on the same Wi-Fi as the robot. The robot's own panel works with no internet at all. "Connect here" works when this page is opened over http (for example <code>npm run dev</code> on a laptop).</p>
+            <p class="form-hint" id="local-hint">Your phone or laptop must be on the same Wi-Fi as the robot. On the robot hotspot <b>agromonitor</b>, use <code>192.168.4.1</code>. The robot's own panel works with no internet at all. "Connect here" works when this page is opened over http (for example <code>npm run dev</code> on a laptop).</p>
           </form>
 
           <div class="connect-form" data-panel="demo" hidden>
@@ -191,8 +191,8 @@
         </div>
         <ol class="guide-steps">
           <li><h3>Flash the firmware</h3><p>Open <code>firmware/AgroNova/AgroNova.ino</code> in Arduino IDE, install the libraries listed at the top, check the pin numbers in <code>config.h</code>, and upload to the ESP32.</p></li>
-          <li><h3>Join Wi-Fi from your phone</h3><p>On first boot the robot makes a Wi-Fi hotspot called <b>AgroNova-Setup</b> (password <code>agronova123</code>). Join it, pick your farm Wi-Fi, type its password and save. The robot restarts and joins your Wi-Fi.</p></li>
-          <li><h3>Open the robot's panel</h3><p>On the same Wi-Fi, open <code>http://agronova.local</code> (or the IP shown on the LCD). This panel controls everything directly, even without internet.</p></li>
+          <li><h3>Give it internet, once</h3><p>Join the robot hotspot <b>agromonitor</b> (password <code>12345678</code>) and open <code>http://192.168.4.1</code>. Tap <b>Configure WiFi</b> and pick your router or a phone hotspot. The robot keeps its own hotspot on, and the panel there works even without internet.</p></li>
+          <li><h3>Open the robot's panel</h3><p>Open <code>http://agronova.local</code> on the same Wi-Fi, or <code>http://192.168.4.1</code> on the <b>agromonitor</b> hotspot. This panel controls everything directly, even without internet.</p></li>
           <li><h3>Tap “Online dashboard link”</h3><p>The panel shows the Robot ID and key. Its link opens this page already paired. Bookmark it on your phone. Now it works from anywhere, even on mobile data.</p></li>
           <li><h3>Connect the camera</h3><p>Run the camera bridge on a laptop on the robot's Wi-Fi (<code>tools/camera-bridge</code>). Paste its https address in the Camera box and press <b>Save on robot</b>. From then on the camera appears automatically.</p></li>
         </ol>

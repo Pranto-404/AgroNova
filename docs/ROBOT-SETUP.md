@@ -15,6 +15,7 @@ When this is done, you turn the robot on and everything connects by itself: sens
 
 - **Same Wi-Fi:** the robot serves its own control panel at `http://agronova.local`. It is the fastest way and needs no internet. (This replaces the old "Enter your IP" page.)
 - **Online:** the robot and the website both connect to a free cloud MQTT broker. Commands are signed with a secret **robot key**, so nobody else can drive your robot even though the broker is public.
+- **Compared with the earlier AgroRover:** its workflow chart sends sensor data ESP32 → Firebase Realtime Database → web dashboard, drives the arm and wheels with an FS-i6 RC remote, and sends the camera to a Raspberry Pi. AgroNova keeps the same idea (ESP32 → cloud → website) but uses a free MQTT broker, so it needs no Firebase project or keys and carries control commands as well as data. The FS-i6 remote can stay as a manual backup.
 - **Demo:** Mission Control has a simulated robot, so you can practise before the hardware is ready (`/dashboard.html#demo`).
 
 ---
@@ -65,16 +66,21 @@ No PCA9685? Set `ARM_USE_PCA9685 false` and put five free GPIO numbers in the `S
 4. Open `firmware/AgroNova/AgroNova.ino`. Board: **ESP32 Dev Module**. Choose the COM port and press **Upload**.
 5. Open **Serial Monitor** at 115200 baud to see what the robot is doing.
 
-## 4. Put the robot on Wi-Fi (from your phone)
+## 4. Wi-Fi: the robot's hotspot and the internet
 
-1. Power the robot. The LCD shows `AgroNova-Setup` / `Pass agronova123`.
-2. On your phone, join the Wi-Fi **AgroNova-Setup** (password `agronova123`). A setup page opens. If it does not, open `http://192.168.4.1`.
-3. Tap **Configure WiFi**, choose your farm or phone-hotspot Wi-Fi, type its password and **Save**. Leave the broker fields as they are unless you have your own broker.
-4. The robot restarts and joins your Wi-Fi. The LCD now shows its IP, `agronova.local` and its **robot ID**.
+The robot always makes its own Wi-Fi hotspot, **`agromonitor`** (password **`12345678`**), the same name as before.
 
-It remembers the Wi-Fi. To move to a different Wi-Fi, hold the **BOOT** button for 5 seconds or press **Forget Wi-Fi** on the panel.
+**Without internet (field use):** join `agromonitor` from your phone and open **`http://192.168.4.1`**. Tap **Robot control panel**. Everything works from there: sensors, wheels, drill, seeder, pump, brushes, arm and camera.
 
-> A phone hotspot works well in the field: set it up once as above with the hotspot's name and password.
+**To connect the website (once):** a hotspot on its own has no internet, so the robot also needs an internet Wi-Fi to reach the website. This can be your router or a second phone's hotspot.
+
+1. Join `agromonitor` and open `http://192.168.4.1`.
+2. Tap **Configure WiFi**, choose the internet Wi-Fi, type its password and **Save**. Leave the broker fields as they are.
+3. The robot joins that Wi-Fi and stays connected to it every time it powers on. The `agromonitor` hotspot stays on too. The LCD shows the internet IP, `agronova.local`, the robot ID and `Cloud: online`.
+
+If a phone or router hotspot is itself named `agromonitor` (password `12345678`), the robot finds it on first boot and uses it for internet automatically. Its own hotspot is then called `agromonitor-robot`.
+
+To change the internet Wi-Fi, hold the **BOOT** button for 5 seconds or press **Forget internet Wi-Fi** on the panel.
 
 ## 5. Open the robot's panel and pair the website
 
@@ -106,7 +112,7 @@ The robot stores the address and shares it with every dashboard, so the camera a
 
 | Problem | Fix |
 | --- | --- |
-| `AgroNova-Setup` never appears | Robot already has Wi-Fi saved. Hold BOOT 5 s to forget it. |
+| Website says "Waiting for robot" but the panel works | The robot has no internet. Open `http://192.168.4.1` on the `agromonitor` hotspot and set an internet Wi-Fi. |
 | `agronova.local` does not open | Use the IP on the LCD. Some Android phones do not support `.local`. |
 | Dashboard says "Waiting for robot" | Check the LCD page that says `Cloud: online`. The Wi-Fi needs internet for Online mode. Some school/office networks block port 1883: use a phone hotspot or set port 8883 with HiveMQ Cloud. |
 | "Wrong robot key" in the log | Open the panel again and use its link. The key is made on the robot's first boot. |
@@ -138,7 +144,7 @@ The robot also serves `/telemetry` in the flat format used by the older AI Calli
 ## বাংলায় সংক্ষেপে
 
 1. **ফার্মওয়্যার আপলোড:** Arduino IDE দিয়ে `firmware/AgroNova/AgroNova.ino` ESP32-এ আপলোড করুন। পিন আলাদা হলে `config.h` ঠিক করে নিন।
-2. **Wi-Fi সেটআপ:** রোবট চালু করলে ফোনে **AgroNova-Setup** নামে Wi-Fi আসবে (পাসওয়ার্ড `agronova123`)। কানেক্ট করে আপনার Wi-Fi বা ফোনের হটস্পট সিলেক্ট করে পাসওয়ার্ড দিন। একবারই করতে হবে, এরপর রোবট নিজে নিজেই কানেক্ট হবে।
+2. **Wi-Fi সেটআপ:** রোবট সবসময় নিজের হটস্পট **agromonitor** চালু রাখে (পাসওয়ার্ড `12345678`)। ফোনে এটাতে কানেক্ট করে `http://192.168.4.1` খুলুন। ইন্টারনেট ছাড়াই **Robot control panel** থেকে সব চালানো যাবে। ওয়েবসাইটের জন্য রোবটের ইন্টারনেট লাগবে। তাই একই পেজে **Configure WiFi** চেপে রাউটার বা আরেকটা ফোনের হটস্পট সিলেক্ট করে পাসওয়ার্ড দিন। এটা একবারই করতে হবে।
 3. **রোবটের প্যানেল:** একই Wi-Fi-তে থেকে `http://agronova.local` (বা LCD-তে দেখানো IP) খুলুন। ইন্টারনেট ছাড়াই এখান থেকে সব কন্ট্রোল করা যায়।
 4. **ওয়েবসাইটের সাথে কানেক্ট:** প্যানেলে **Online dashboard link**-এ চাপ দিন। ওয়েবসাইটের Mission Control খুলে নিজে থেকেই রোবটের সাথে জোড়া লেগে যাবে। লিংকটা বুকমার্ক করে রাখুন, এরপর যেকোনো জায়গা থেকে (মোবাইল ডাটা দিয়েও) রোবট চালাতে পারবেন।
 5. **ক্যামেরা:** ল্যাপটপে `tools/camera-bridge/start-camera.bat` চালান। যে `https://…trycloudflare.com` লিংক আসবে সেটা Mission Control-এর Camera ঘরে দিয়ে **Save on robot** চাপুন। এরপর ক্যামেরা নিজে থেকেই আসবে।

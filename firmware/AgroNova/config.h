@@ -9,9 +9,10 @@
 // ---------- Identity & setup portal ----------
 #define FIRMWARE_VERSION      "1.0.0"
 #define MDNS_NAME             "agronova"            // panel at http://agronova.local
-#define SETUP_AP_NAME         "AgroNova-Setup"      // hotspot shown on first boot
-#define SETUP_AP_PASSWORD     "agronova123"         // at least 8 characters
-#define SETUP_PORTAL_SECONDS  0                     // 0 = keep the portal open until Wi-Fi is set
+#define ROBOT_AP_NAME         "agromonitor"         // the robot's own hotspot (always on)
+#define ROBOT_AP_PASSWORD     "12345678"            // at least 8 characters
+#define ROBOT_AP_ALWAYS_ON    true                  // keep the hotspot after joining internet Wi-Fi
+#define SETUP_PORTAL_SECONDS  0                     // 0 = keep the setup page open until Wi-Fi is set
 #define WIFI_RESET_PIN        0                     // hold the BOOT button 5 s to forget Wi-Fi
 #define DEFAULT_DASHBOARD_URL "https://agronova-rover.vercel.app/dashboard.html"
 
