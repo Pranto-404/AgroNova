@@ -2,11 +2,17 @@
 // Static page text is translated by matching whole text nodes and a few
 // attributes against the dictionary in i18n-bn.js. Scripts can use tr(en, bn)
 // and listen for the "langchange" event on window.
-import BN from "./i18n-bn.js";
+import BN_CORE from "./i18n-bn.js";
+import BN_SITE from "./i18n-bn-site.js";
+import BN_TOOLS from "./i18n-bn-tools.js";
+
+const BN = { ...BN_SITE, ...BN_TOOLS, ...BN_CORE };
 
 const KEY = "agronova.lang";
 const ATTRS = ["placeholder", "aria-label", "title"];
 const originals = new WeakMap();
+const written = new WeakMap();
+const skip = node => !!(node.nodeType === 1 ? node : node.parentElement)?.closest?.("script, style, svg, [data-no-i18n]");
 let lang = "en";
 try { lang = localStorage.getItem(KEY) === "bn" ? "bn" : "en"; } catch { /* private mode */ }
 
@@ -19,7 +25,9 @@ function translateNode(node) {
   const key = source.trim();
   if (!key) return;
   const bn = BN[key];
-  node.nodeValue = lang === "bn" && bn ? source.replace(key, bn) : source;
+  const next = lang === "bn" && bn ? source.replace(key, bn) : source;
+  written.set(node, next);
+  if (node.nodeValue !== next) node.nodeValue = next;
 }
 
 function translateElement(el) {
@@ -71,10 +79,13 @@ new MutationObserver(records => {
   for (const record of records) {
     if (record.type === "characterData") {
       const node = record.target;
-      if (node.nodeValue !== BN[originals.get(node)?.trim()]) { originals.set(node, node.nodeValue); translateNode(node); }
+      if (node.nodeValue === written.get(node) || skip(node)) continue;
+      originals.set(node, node.nodeValue);
+      translateNode(node);
       continue;
     }
     for (const node of record.addedNodes) {
+      if (skip(node)) continue;
       if (node.nodeType === 3) { originals.delete(node); translateNode(node); }
       else if (node.nodeType === 1) translate(node);
     }
