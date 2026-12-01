@@ -80,18 +80,38 @@ export function cleanReport(g) {
   return { ...g, spots: boxes(g.spots, true), people: boxes(g.people, false) };
 }
 
+// Gemini's busy models answer 503/429 at peak times, so try the chosen model
+// (twice) and then lighter fallbacks before giving up.
+const FALLBACKS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+const RETRY = new Set([429, 500, 503, 504, 404]);
+
+export function modelOrder(model) {
+  return [model, model, ...FALLBACKS.filter(m => m !== model)];
+}
+
 export async function geminiReport(b64, crop, species, diseases, key, model) {
-  const r = await fetch(GEMINI + encodeURIComponent(model) + ":generateContent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: b64 } }, { text: buildPrompt(crop, species, diseases) }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-    }),
-    signal: AbortSignal.timeout(40000),
+  const body = JSON.stringify({
+    contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: b64 } }, { text: buildPrompt(crop, species, diseases) }] }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
   });
-  if (!r.ok) throw new Error(`Gemini HTTP ${r.status}`);
-  const j = await r.json();
-  const t = j?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
-  return cleanReport(JSON.parse(t.replace(/```json|```/g, "").trim()));
+  let last = "";
+  for (const m of modelOrder(model)) {
+    const r = await fetch(GEMINI + encodeURIComponent(m) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body,
+      signal: AbortSignal.timeout(40000),
+    });
+    if (!r.ok) {
+      last = `Gemini HTTP ${r.status} (${m})`;
+      if (RETRY.has(r.status)) continue;
+      throw new Error(last);
+    }
+    const j = await r.json();
+    const t = j?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    const g = cleanReport(JSON.parse(t.replace(/```json|```/g, "").trim()));
+    if (g) g.model = m;
+    return g;
+  }
+  throw new Error(last);
 }
