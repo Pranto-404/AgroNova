@@ -1,0 +1,14 @@
+AgroNova camera - how to use
+
+1. Tapo app: open the camera, tap the gear (top right) > Advanced Settings.
+   - Camera Account: make a username and password. Save.
+   - Third-Party Compatibility (or "RTSP/ONVIF"): turn it ON.
+2. Plug this PC into the same router (cable or Wi-Fi) as the camera.
+3. Double-click start-camera.bat. If Windows says "Windows protected your PC",
+   click "More info" then "Run anyway". If the Firewall asks, click "Allow".
+4. First time only: type the camera username and password, press Enter after each.
+5. It finds the camera by itself, starts the video, copies the https link and opens
+   the website. Turn the robot on once so the link is also sent to the website
+   automatically from then on. Otherwise: Camera box > Ctrl+V > Show.
+Camera arrows: on the website, hold an arrow on the video to turn the camera.
+Keep the black window open while you want video.
