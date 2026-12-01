@@ -25,12 +25,55 @@ if (card && view) {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else view.requestFullscreen?.().catch(() => {});
   });
-  tools.append(hide, full);
+  // Live capture from the camera bridge (go2rtc snapshot API).
+  const shot = document.createElement("button");
+  shot.type = "button";
+  shot.textContent = "📸";
+  shot.title = "Save a photo from the live camera";
+  shot.setAttribute("aria-label", "Save a photo from the live camera");
+  shot.hidden = true;
+  shot.addEventListener("click", async () => {
+    const base = liveBase();
+    if (!base) return;
+    try {
+      const response = await fetch(`${base}/api/frame.jpeg?src=agronova`, { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status);
+      const link = Object.assign(document.createElement("a"), {
+        href: URL.createObjectURL(await response.blob()),
+        download: `agronova-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.jpg`,
+      });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    } catch {
+      shot.textContent = "⚠️";
+      setTimeout(() => { shot.textContent = "📸"; }, 2000);
+    }
+  });
+  const leaf = document.createElement("a");
+  leaf.className = "cam-leaf";
+  leaf.textContent = "🌿 Plant Doctor";
+  leaf.title = "Check a leaf from this camera";
+  leaf.hidden = true;
+  tools.append(shot, leaf, hide, full);
   card.querySelector("header")?.insertBefore(tools, card.querySelector("#cam-tag"));
 
   // Once a stream is showing, phones can tuck the address form away.
+  function liveBase() {
+    const stream = view.querySelector("iframe, img");
+    if (!stream) return "";
+    try {
+      const origin = new URL(stream.src, location.href).origin;
+      return location.protocol === "https:" && origin.startsWith("http:") ? "" : origin;
+    } catch { return ""; }
+  }
   new MutationObserver(() => {
+    const base = liveBase();
     card.classList.toggle("has-stream", Boolean(view.querySelector("img, iframe, video")));
+    shot.hidden = leaf.hidden = !base;
+    if (base) {
+      leaf.href = `/plant-doctor.html?cam=${encodeURIComponent(base)}`;
+      try { localStorage.setItem("agronova.cameraLive", JSON.stringify(base)); } catch { /* private mode */ }
+    }
   }).observe(view, { childList: true });
 }
 

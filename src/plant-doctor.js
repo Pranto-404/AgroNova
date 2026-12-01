@@ -97,14 +97,14 @@ function analyze(src){
  mc.putImageData(img,0,0);
  return {t:t,lp:lp,health:Math.max(0,100-lp),comps:comps,canvas:c};}
 
-function stopCam(){if(stream){const tr=stream.getTracks();for(let i=0;i<tr.length;i++){tr[i].stop();}stream=null;}
+function stopCam(){stopRobot();if(stream){const tr=stream.getTracks();for(let i=0;i<tr.length;i++){tr[i].stop();}stream=null;}
  $("cam").classList.add("hide");$("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("bcam").textContent="🎥 ক্যামেরা চালু";}
 $("bcam").onclick=async()=>{
  if(stream){stopCam();return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
   $("cam").srcObject=stream;$("cam").classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("bcam").textContent="⏹ ক্যামেরা বন্ধ";
  }catch(e){$("msg").textContent="ক্যামেরা চালু হয়নি। অনুমতি দিন, অথবা '📱 ফোন ক্যামেরা' বাটন ব্যবহার করুন।";}};
-$("bsnap").onclick=()=>{const v=$("cam");const f=document.createElement("canvas");f.width=v.videoWidth;f.height=v.videoHeight;
+$("bsnap").onclick=()=>{if(robotLive){snapRobot();return;}const v=$("cam");const f=document.createElement("canvas");f.width=v.videoWidth;f.height=v.videoHeight;
  f.getContext("2d").drawImage(v,0,0);stopCam();run(f);};
 function pick(e){const f=e.target.files[0];if(!f){return;}stopCam();const im=new Image();
  im.onload=()=>{run(im);URL.revokeObjectURL(im.src);};im.onerror=()=>{$("msg").textContent="ছবি খোলা যায়নি।";};im.src=URL.createObjectURL(f);e.target.value="";}
@@ -188,3 +188,35 @@ $("bset").onclick=()=>{const c=getCfg();$("kon").checked=c.on;$("kk").value=c.ke
 $("ksave").onclick=()=>{try{localStorage.setItem("pd_cfg",JSON.stringify({on:$("kon").checked,key:$("kk").value.trim(),model:$("km").value.trim()||"gemini-flash-latest"}));}catch(e){}$("dlg").close();$("mst").textContent="";badge();};
 $("kclose").onclick=()=>$("dlg").close();
 badge();renderHist();
+
+// ---- Robot camera (live capture through the AgroNova camera bridge) ----
+let robotLive=false;
+function camBase(){
+ const read=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}};
+ const raw=new URLSearchParams(location.search).get("cam")||read("agronova.cameraLive")||read("agronova.camera")||"";
+ try{return raw?new URL(raw).origin:"";}catch(e){return "";}}
+function stopRobot(){if(!robotLive){return;}robotLive=false;const im=$("rcam");im.removeAttribute("src");im.classList.add("hide");
+ $("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("brobot").textContent="🤖 রোবট ক্যামেরা";}
+function startRobot(base){
+ if(location.protocol==="https:"&&base.startsWith("http:")){$("mst").textContent="⚠️ http:// ঠিকানা এখানে চলে না। ক্যামেরা ব্রিজের https://… ঠিকানাটা দিন।";return;}
+ if(stream){stopCam();}
+ robotLive=true;$("rform").classList.add("hide");$("mst").textContent="";
+ const im=$("rcam");im.crossOrigin="anonymous";
+ im.onerror=()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা আর ঠিকানাটা ঠিক কিনা দেখুন।";$("rform").classList.remove("hide");}};
+ im.src=base+"/api/stream.mjpeg?src=agronova";
+ im.dataset.base=base;im.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("brobot").textContent="⏹ রোবট ক্যামেরা বন্ধ";
+ try{localStorage.setItem("agronova.cameraLive",JSON.stringify(base));}catch(e){}}
+async function snapRobot(){
+ const base=$("rcam").dataset.base;$("msg").textContent="রোবট ক্যামেরা থেকে ছবি নেওয়া হচ্ছে...";
+ try{const r=await fetch(base+"/api/frame.jpeg?src=agronova",{cache:"no-store"});if(!r.ok){throw new Error("HTTP "+r.status);}
+  const url=URL.createObjectURL(await r.blob());const im=new Image();
+  im.onload=()=>{stopRobot();run(im);URL.revokeObjectURL(url);};
+  im.onerror=()=>{$("msg").textContent="ছবি খোলা যায়নি।";};im.src=url;}
+ catch(e){$("msg").textContent="⚠️ রোবট ক্যামেরা থেকে ছবি আসেনি ("+(e.message||e)+")।";}}
+$("brobot").onclick=()=>{
+ if(robotLive){stopRobot();return;}
+ const base=camBase();
+ if(base){startRobot(base);}else{$("rform").classList.toggle("hide");$("rurl").focus();}};
+$("rform").onsubmit=e=>{e.preventDefault();let base="";try{base=new URL($("rurl").value.trim()).origin;}catch(err){}
+ if(!base){$("mst").textContent="⚠️ পুরো ঠিকানা দিন, যেমন https://abc.trycloudflare.com";return;}startRobot(base);};
+if(new URLSearchParams(location.search).get("cam")){const b=camBase();if(b){startRobot(b);}}

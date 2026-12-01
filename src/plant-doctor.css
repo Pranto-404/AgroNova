@@ -76,3 +76,4 @@
 .pd-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .pd-check input { width: 18px; height: 18px; accent-color: var(--green); }
 @media (max-width: 820px) { .pd-grid { grid-template-columns: minmax(0, 1fr); } }
+.pd-robot { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
