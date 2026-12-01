@@ -2,9 +2,14 @@ import "./page.js";
 import "./plant-doctor.css";
 import { playLive, captureFrame } from "./live-video.js";
 import { watchCameraAddress } from "./camera-feed.js";
+import "./plant-cloud.css";
+import { cloudStatus, cloudName, cloudCheck, renderCloud } from "./plant-cloud.js";
+import { startDetect } from "./detect.js";
 
-// AgroNova Plant Doctor: offline colour analysis, optional Gemini AI (the
-// user's own key, kept in this browser only) and a local scan history.
+// AgroNova Plant Doctor: a quick colour analysis in the browser, then a cloud
+// check through /api/plant (Pl@ntNet species + disease, Gemini Bangla report
+// with spot and person boxes; keys stay on the server), live person detection
+// on the camera, and a local scan history.
 
 const $=id=>document.getElementById(id);
 const S=192; let stream=null, AI=null, LABELS=[];
@@ -99,12 +104,12 @@ function analyze(src){
  mc.putImageData(img,0,0);
  return {t:t,lp:lp,health:Math.max(0,100-lp),comps:comps,canvas:c};}
 
-function stopCam(){stopRobot();if(stream){const tr=stream.getTracks();for(let i=0;i<tr.length;i++){tr[i].stop();}stream=null;}
+function stopCam(){stopRobot();detectOff();if(stream){const tr=stream.getTracks();for(let i=0;i<tr.length;i++){tr[i].stop();}stream=null;}
  $("cam").classList.add("hide");$("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("bcam").textContent="🎥 ক্যামেরা চালু";}
 $("bcam").onclick=async()=>{
  if(stream){stopCam();return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
-  $("cam").srcObject=stream;$("cam").classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("bcam").textContent="⏹ ক্যামেরা বন্ধ";
+  $("cam").srcObject=stream;$("cam").classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("bcam").textContent="⏹ ক্যামেরা বন্ধ";detectOn($("cam"));
  }catch(e){$("msg").textContent="ক্যামেরা চালু হয়নি। অনুমতি দিন, অথবা '📱 ফোন ক্যামেরা' বাটন ব্যবহার করুন।";}};
 $("bsnap").onclick=()=>{if(robotLive){snapRobot();return;}const v=$("cam");const f=document.createElement("canvas");f.width=v.videoWidth;f.height=v.videoHeight;
  f.getContext("2d").drawImage(v,0,0);stopCam();run(f);};
@@ -113,22 +118,10 @@ function pick(e){const f=e.target.files[0];if(!f){return;}stopCam();const im=new
 $("file").onchange=pick;$("file2").onchange=pick;
 
 
-function getCfg(){let c={};try{c=JSON.parse(localStorage.getItem("pd_cfg")||"{}");}catch(e){}
- return {on:c.on!==false,key:c.key||"",model:c.model||"gemini-flash-latest"};}
-function badge(){const c=getCfg();$("mode").textContent=(c.on&&c.key)?"🤖 Gemini AI":"📴 Offline";
- $("mode").dataset.ai=String(!!(c.on&&c.key));
- if(c.on&&!c.key){$("mst").textContent="ℹ️ Gemini AI চালু করতে ⚙️ সেটিংসে আপনার API key দিন। ততক্ষণ অফলাইন বিশ্লেষণ চলবে।";}}
+async function badge(){const st=await cloudStatus(),n=cloudName(st);$("mode").textContent=n?"Cloud: "+n:"Offline";
+ $("mode").dataset.ai=String(!!n);}
 function big(src){const w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height,k=Math.min(1,800/Math.max(w,h));
  const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c;}
-async function gemini(canvas,cropName,cfg){
- const b64=canvas.toDataURL("image/jpeg",0.85).split(",")[1];
- const prompt='You are an expert plant pathologist helping farmers in Bangladesh. Analyze this leaf photo. Crop chosen by user: '+cropName+'. Reply ONLY with JSON: {"is_plant":boolean,"crop":string,"disease_en":string,"disease_bn":string in Bengali,"confidence":number 0-100,"severity":"low|medium|high","health_percent":number 0-100,"symptoms":[Bengali strings],"cause":Bengali string,"chemical":[Bengali strings starting with the active ingredient name],"organic":[Bengali],"cultural":[Bengali],"prevention":[Bengali],"advice_bn":Bengali 2 sentences,"advice_en":English 1 sentence}. Rules: give no dosage numbers, say follow the product label; if the leaf is healthy use disease_en Healthy and an empty chemical array; if the photo is not a plant leaf or too unclear set is_plant false and explain in advice_bn.';
- const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+cfg.model+":generateContent",{method:"POST",
-  headers:{"Content-Type":"application/json","X-goog-api-key":cfg.key},
-  body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:"image/jpeg",data:b64}},{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})});
- if(!r.ok){throw new Error("HTTP "+r.status);}
- const j=await r.json();const t=j.candidates[0].content.parts[0].text;
- return JSON.parse(t.replace(/```json|```/g,"").trim());}
 function lst(id,a){const u=$(id);u.textContent="";const x=Array.isArray(a)?a:[];
  for(let i=0;i<x.length;i++){const l=document.createElement("li");l.textContent=String(x[i]);u.appendChild(l);}
  u.parentNode.classList.toggle("hide",x.length===0);}
@@ -141,34 +134,44 @@ function showLocal(on){const a=["mh","med","medn"];for(let i=0;i<a.length;i++){$
 
 async function run(src){
  $("msg").textContent="বিশ্লেষণ চলছে...";$("res").classList.add("hide");$("mst").textContent="";
- const r=analyze(src);
- if(!r){$("msg").textContent="পাতা পাওয়া যায়নি। কাছ থেকে, ভালো আলোতে পাতার ছবি তুলুন।";return;}
- const crop=$("crop").value,names=crop==="auto"?GEN:NAMES[+crop],ti={blight:0,spot:1,rust:2,yellow:3},cfg=getCfg();
- let g=null;
- if(cfg.on&&cfg.key){$("mst").textContent="🤖 Gemini AI বিশ্লেষণ করছে...";
-  try{g=await gemini(big(src),$("crop").selectedOptions[0].text,cfg);$("mst").textContent="";}
-  catch(e){g=null;$("mst").textContent="⚠️ Gemini কাজ করেনি ("+(e.message||e)+")। অফলাইন ফলাফল দেখানো হচ্ছে।";}}
- if(g&&g.is_plant===false){$("msg").textContent=g.advice_bn||"এটি পাতার ছবি মনে হচ্ছে না। আবার চেষ্টা করুন।";return;}
- let dis,health=r.health,lv=r.lp<5?"low":(r.lp<20?"medium":"high"),abn,aen,cf;
+ const r=analyze(src),st=await cloudStatus(),useCloud=st.plantnet||st.gemini;
+ if(!r&&!useCloud){$("msg").textContent="পাতা পাওয়া যায়নি। কাছ থেকে, ভালো আলোতে পাতার ছবি তুলুন।";return;}
+ const crop=$("crop").value,names=crop==="auto"?GEN:NAMES[+crop],ti={blight:0,spot:1,rust:2,yellow:3};
+ const photo=big(src);let cloud=null;
+ if(useCloud){$("mst").textContent="ক্লাউডে যাচাই হচ্ছে ("+cloudName(st)+")...";
+  try{cloud=await cloudCheck(photo,$("crop").selectedOptions[0].text);$("mst").textContent="";}
+  catch(e){cloud=null;$("mst").textContent="ক্লাউড যাচাই হয়নি ("+(e.message||e)+")। ফোনের ভেতরের বিশ্লেষণ দেখানো হচ্ছে।";}}
+ const g=cloud&&cloud.report,sp=cloud&&cloud.species,dz=cloud&&cloud.diseases;
+ if(cloud){renderCloud(cloud,photo);}else{$("cloud").classList.add("hide");}
+ const noPlant=(g&&g.is_plant===false)||(!g&&sp&&!sp.found)||(!r&&!g);
+ if(noPlant){$("msg").textContent=(g&&g.advice_bn)||"এটি গাছের পাতার ছবি মনে হচ্ছে না। কাছ থেকে পাতার ছবি তুলুন।";
+  if(cloud){for(const id of ["dis","sev","abn","aen","cf","top"]){$(id).textContent="";}
+   $("gem").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
+  return;}
+ const pdz=dz&&dz.results&&dz.results[0]&&dz.results[0].score>=25?dz.results[0]:null;
+ let dis,health=r?r.health:100,lp=r?r.lp:0,lv=lp<5?"low":(lp<20?"medium":"high"),abn,aen,cf;
  if(g){dis=(g.disease_bn||"")+(g.disease_en?" / "+g.disease_en:"");
+  if(g.plant_bn||g.plant_en){dis=(g.plant_bn||g.plant_en)+": "+dis;}
   const h2=Number(g.health_percent);if(isFinite(h2)){health=h2;}
   if(["low","medium","high"].indexOf(g.severity)>=0){lv=g.severity;}
-  abn=g.advice_bn||"";aen=g.advice_en||"";cf="🤖 Gemini নিশ্চয়তা: "+g.confidence+"% | স্থানীয় দাগ: "+r.comps+" টি";}
- else{dis=r.t==="healthy"?"সুস্থ / Healthy":(r.t==="other"?"সম্ভাব্য রোগ / Possible disease":names[ti[r.t]]);
-  abn=ADV[r.t][0];aen=ADV[r.t][1];cf="আনুমানিক (রং ও দাগ বিশ্লেষণ)। সঠিক ফলাফলে Gemini চালু করুন।";}
- $("msg").textContent=(!g&&r.t==="other")?"⚠️ রোগের ধরন স্পষ্ট নয়, আরেকটি ছবি তুলুন।":"";
+  abn=g.advice_bn||"";aen=g.advice_en||"";cf="Gemini নিশ্চয়তা: "+g.confidence+"%"+(r?" | স্থানীয় দাগ: "+r.comps+" টি":"");}
+ else{const t=r?r.t:"other";
+  dis=pdz?pdz.name:(t==="healthy"?"সুস্থ / Healthy":(t==="other"?"সম্ভাব্য রোগ / Possible disease":names[ti[t]]));
+  abn=ADV[t][0];aen=ADV[t][1];
+  cf=pdz?"Pl@ntNet মিল: "+pdz.score+"%। বিস্তারিত বাংলা রিপোর্টের জন্য Gemini key যোগ করুন।":"আনুমানিক (রং ও দাগ বিশ্লেষণ)।";}
+ $("msg").textContent=(!g&&!pdz&&r&&r.t==="other")?"রোগের ধরন স্পষ্ট নয়, আরেকটি ছবি তুলুন।":"";
  $("dis").textContent=dis;setSev(lv);setHealth(health);$("cf").textContent=cf;$("abn").textContent=abn;$("aen").textContent=aen;
- $("top").textContent=g?"Powered by Gemini ("+cfg.model+")":"";
- if(g){fillGem(g);$("gem").classList.remove("hide");showLocal(false);}else{$("gem").classList.add("hide");showLocal(true);fillMed(r.t,crop);}
- $("mode").textContent=g?"🤖 Gemini AI":"📴 Offline";
+ $("top").textContent="";
+ if(g){fillGem(g);$("gem").classList.remove("hide");showLocal(false);}else{$("gem").classList.add("hide");showLocal(true);fillMed(r?r.t:"other",crop);}
  $("res").classList.remove("hide");
- saveHist(r,dis,health,lv,abn,!!g);}
+ saveHist(photo,dis,health,lv,abn);}
 
 // ---- History (saved in this browser) ----
 function loadHist(){try{return JSON.parse(localStorage.getItem("pd_hist")||"[]");}catch(e){return [];}}
 function putHist(a){try{localStorage.setItem("pd_hist",JSON.stringify(a));}catch(e){}}
-function saveHist(r,dis,health,lv,abn,ai){
- const t=document.createElement("canvas");t.width=t.height=96;t.getContext("2d").drawImage(r.canvas,0,0,96,96);
+function saveHist(pic,dis,health,lv,abn){
+ const t=document.createElement("canvas");t.width=t.height=96;const m=Math.min(pic.width,pic.height);
+ t.getContext("2d").drawImage(pic,(pic.width-m)/2,(pic.height-m)/2,m,m,0,0,96,96);
  const a=loadHist();a.unshift({t:Date.now(),th:t.toDataURL("image/jpeg",0.6),crop:$("crop").selectedOptions[0].text,dis:dis,h:Math.round(health),lv:lv,a:abn});
  while(a.length>30){a.pop();}putHist(a);renderHist();}
 function renderHist(){const a=loadHist(),box=$("hist");box.textContent="";$("hn").textContent=a.length?"ক্লিক করলে ফলাফল আবার দেখাবে।":"এখনো কোনো স্ক্যান নেই।";
@@ -182,14 +185,29 @@ function renderHist(){const a=loadHist(),box=$("hist");box.textContent="";$("hn"
 function showHist(i){const e=loadHist()[i];if(!e){return;}
  $("msg").textContent="📋 ইতিহাস থেকে";$("dis").textContent=e.dis;setSev(e.lv);setHealth(e.h);
  $("cf").textContent=e.crop+" • "+new Date(e.t).toLocaleString("bn-BD");$("abn").textContent=e.a;$("aen").textContent="";$("top").textContent="";
- $("gem").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
+ $("gem").classList.add("hide");$("cloud").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
 $("hclr").onclick=()=>{if(confirm("সব ইতিহাস মুছে ফেলবেন?")){putHist([]);renderHist();}};
 
-// ---- Settings ----
-$("bset").onclick=()=>{const c=getCfg();$("kon").checked=c.on;$("kk").value=c.key;$("km").value=c.model;$("dlg").showModal();};
-$("ksave").onclick=()=>{try{localStorage.setItem("pd_cfg",JSON.stringify({on:$("kon").checked,key:$("kk").value.trim(),model:$("km").value.trim()||"gemini-flash-latest"}));}catch(e){}$("dlg").close();$("mst").textContent="";badge();};
-$("kclose").onclick=()=>$("dlg").close();
 badge();renderHist();
+
+// ---- Live person / animal detection on whichever camera is showing ----
+let stopDet=null;
+function detectOff(){if(stopDet){stopDet();stopDet=null;}$("dst").textContent="";}
+function detectOn(v){detectOff();
+ stopDet=startDetect(v,$("ov"),u=>{
+  if(u.state==="loading"){$("dst").textContent="মানুষ ও প্রাণী শনাক্তকরণ চালু হচ্ছে...";}
+  else if(u.state==="error"){$("dst").textContent="শনাক্তকরণ লোড হয়নি (ইন্টারনেট দেখুন)।";}
+  else{const k=Object.keys(u.counts);
+   $("dst").textContent=k.length?"এখন দেখা যাচ্ছে: "+k.map(n=>n+" "+u.counts[n].toLocaleString("bn-BD")).join(", "):"কোনো মানুষ বা প্রাণী দেখা যাচ্ছে না।";}});}
+
+// ---- Auto scan: check the robot camera in the cloud every 2 minutes ----
+let autoT=0,autoBusy=false;
+function autoOff(){clearInterval(autoT);autoT=0;const b=$("bauto");b.setAttribute("aria-pressed","false");b.textContent="অটো স্ক্যান চালু";}
+async function autoShot(){if(!robotLive||autoBusy){return;}autoBusy=true;const v=$("rcam");
+ try{const c=await captureFrame(v.dataset.base,v);await run(c);}catch(e){$("mst").textContent="অটো স্ক্যানে ছবি আসেনি, ২ মিনিট পরে আবার চেষ্টা হবে।";}
+ finally{autoBusy=false;}}
+$("bauto").onclick=()=>{if(autoT){autoOff();return;}
+ autoT=setInterval(autoShot,120000);const b=$("bauto");b.setAttribute("aria-pressed","true");b.textContent="অটো স্ক্যান বন্ধ (প্রতি ২ মিনিটে চলছে)";autoShot();};
 
 // ---- Robot camera (live capture through the AgroNova camera bridge) ----
 let robotLive=false, stopLive=null;
@@ -197,7 +215,7 @@ function camBase(){
  const read=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}};
  const raw=new URLSearchParams(location.search).get("cam")||read("agronova.cameraLive")||read("agronova.camera")||"";
  try{return raw?new URL(raw).origin:"";}catch(e){return "";}}
-function stopRobot(){if(!robotLive){return;}robotLive=false;if(stopLive){stopLive();stopLive=null;}$("rcam").classList.add("hide");
+function stopRobot(){if(!robotLive){return;}robotLive=false;detectOff();autoOff();$("bauto").classList.add("hide");if(stopLive){stopLive();stopLive=null;}$("rcam").classList.add("hide");
  $("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("brobot").textContent="🤖 রোবট ক্যামেরা";}
 function startRobot(base){
  if(location.protocol==="https:"&&base.startsWith("http:")){$("mst").textContent="⚠️ http:// ঠিকানা এখানে চলে না। ক্যামেরা ব্রিজের https://… ঠিকানাটা দিন।";return;}
@@ -206,6 +224,7 @@ function startRobot(base){
  const v=$("rcam");v.dataset.base=base;
  stopLive=playLive(v,base,{onError:()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা দেখুন। ব্রিজ নতুন করে চালু করলে নতুন ঠিকানাটা নিচে দিন।";$("rurl").value=base;$("rform").classList.remove("hide");}}});
  v.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("brobot").textContent="⏹ রোবট ক্যামেরা বন্ধ";
+ $("bauto").classList.remove("hide");detectOn(v);
  try{localStorage.setItem("agronova.cameraLive",JSON.stringify(base));}catch(e){}}
 function saveCam(base){try{localStorage.setItem("agronova.camera",JSON.stringify(base));}catch(e){}}
 async function snapRobot(){
@@ -223,3 +242,4 @@ $("rform").onsubmit=e=>{e.preventDefault();let base="";try{base=new URL($("rurl"
 {const b=camBase();if(b){startRobot(b);}else{$("rform").classList.remove("hide");$("mst").textContent="🤖 রোবট ক্যামেরা চালু করতে ক্যামেরা ব্রিজের ঠিকানা দিন (Mission Control এ দেওয়া থাকলে এখানে নিজে থেকেই চালু হবে)।";}}
 // The camera launcher shares each new bridge address over MQTT; switch to it.
 watchCameraAddress(origin=>{if(stream){return;}const v=$("rcam");if(robotLive&&v.dataset.base===origin){return;}stopRobot();startRobot(origin);});
+
