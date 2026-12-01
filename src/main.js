@@ -7,6 +7,7 @@ import "./engineering.css";
 import "./lab.js";
 import "./engineering.js";
 import "./theme.css";
+import "./motion.js";
 
 const modules = {
   drive: "The four-wheel metal chassis carries the electronics, camera and tool mounts.",

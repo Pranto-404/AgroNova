@@ -1,4 +1,5 @@
 import { captureFrame } from "./live-video.js";
+import { icon } from "./icons.js";
 
 // Mission Control helpers for phones: hide or enlarge the camera, and keep the
 // pinned camera right under the header whatever its height.
@@ -20,7 +21,7 @@ if (card && view) {
   });
   const full = document.createElement("button");
   full.type = "button";
-  full.textContent = "⛶";
+  full.innerHTML = icon("expand");
   full.title = "Full screen camera";
   full.setAttribute("aria-label", "Full screen camera");
   full.addEventListener("click", () => {
@@ -30,7 +31,7 @@ if (card && view) {
   // Live capture from the camera bridge: a frame from its video stream (no ffmpeg needed).
   const shot = document.createElement("button");
   shot.type = "button";
-  shot.textContent = "📸";
+  shot.innerHTML = icon("camera");
   shot.title = "Save a photo from the live camera";
   shot.setAttribute("aria-label", "Save a photo from the live camera");
   shot.hidden = true;
@@ -38,11 +39,13 @@ if (card && view) {
     const base = liveBase();
     if (!base) return;
     try {
-      shot.textContent = "⏳";
+      shot.innerHTML = icon("loader");
+      shot.classList.add("is-busy");
       const canvas = await captureFrame(base);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) throw new Error("empty");
-      shot.textContent = "📸";
+      shot.innerHTML = icon("camera");
+      shot.classList.remove("is-busy");
       const link = Object.assign(document.createElement("a"), {
         href: URL.createObjectURL(blob),
         download: `agronova-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.jpg`,
@@ -50,13 +53,14 @@ if (card && view) {
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 4000);
     } catch {
-      shot.textContent = "⚠️";
-      setTimeout(() => { shot.textContent = "📸"; }, 2000);
+      shot.classList.remove("is-busy");
+      shot.innerHTML = icon("alert");
+      setTimeout(() => { shot.innerHTML = icon("camera"); }, 2000);
     }
   });
   const leaf = document.createElement("a");
   leaf.className = "cam-leaf";
-  leaf.textContent = "🌿 Plant Doctor";
+  leaf.innerHTML = `${icon("leaf")}<span>Plant Doctor</span>`;
   leaf.title = "Check a leaf from this camera";
   leaf.hidden = true;
   tools.append(shot, leaf, hide, full);

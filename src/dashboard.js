@@ -5,6 +5,7 @@ import "./style.css";
 import "./pages.css";
 import "./dashboard.css";
 import "./theme.css";
+import "./motion.js";
 import "./pilot.css";
 import "./pilot.js";
 import { watchCameraAddress } from "./camera-feed.js";

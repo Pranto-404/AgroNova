@@ -23,8 +23,8 @@
     <section class="pd-hero">
       <div class="wrap pd-hero-inner">
         <div>
-          <p class="eyebrow"><span class="rule-mark"></span> উদ্ভিদ রোগ নির্ণয় · Crop disease check</p>
-          <h1>AGRONOVA<br><span>PLANT DOCTOR.</span></h1>
+          <p class="eyebrow"><span class="rule-mark"></span> AgroNova · উদ্ভিদ রোগ নির্ণয়</p>
+          <h1>Plant <span>Doctor</span></h1>
           <p class="lead">একটি পাতার ছবি দিন। AgroNova রং আর দাগ দেখে রোগ চিনবে, আর বাংলায় চিকিৎসার পরামর্শ দেবে। Gemini AI চালু করলে ফলাফল আরো নিখুঁত হয়।</p>
         </div>
         <span class="pd-mode" id="mode"></span>
@@ -49,12 +49,12 @@
             </select>
           </label>
           <div class="pd-actions">
-            <label class="pd-btn primary">📁 ছবি আপলোড<input id="file" type="file" accept="image/*" hidden></label>
-            <label class="pd-btn">📱 ফোন ক্যামেরা<input id="file2" type="file" accept="image/*" capture="environment" hidden></label>
-            <button type="button" class="pd-btn" id="bcam">🎥 ক্যামেরা চালু</button>
-            <button type="button" class="pd-btn" id="brobot">🤖 রোবট ক্যামেরা</button>
-            <button type="button" class="pd-btn primary hide" id="bsnap">📸 ছবি তুলুন</button>
-            <button type="button" class="pd-btn ghost" id="bset">⚙️ Gemini সেটিংস</button>
+            <label class="pd-btn primary"><i data-icon="upload"></i><span>ছবি আপলোড</span><input id="file" type="file" accept="image/*" hidden></label>
+            <label class="pd-btn"><i data-icon="phone"></i><span>ফোন ক্যামেরা</span><input id="file2" type="file" accept="image/*" capture="environment" hidden></label>
+            <button type="button" class="pd-btn" id="bcam"><i data-icon="video"></i><span>ক্যামেরা চালু</span></button>
+            <button type="button" class="pd-btn" id="brobot"><i data-icon="rover"></i><span>রোবট ক্যামেরা</span></button>
+            <button type="button" class="pd-btn primary hide" id="bsnap"><i data-icon="shutter"></i><span>ছবি তুলুন</span></button>
+            <button type="button" class="pd-btn ghost" id="bset"><i data-icon="sliders"></i><span>Gemini সেটিংস</span></button>
           </div>
           <form id="rform" class="pd-robot hide">
             <label class="pd-field">রোবট ক্যামেরার ঠিকানা (camera bridge)<input id="rurl" type="url" inputmode="url" spellcheck="false" placeholder="https://….trycloudflare.com"></label>
@@ -76,23 +76,23 @@
             <h3>পরামর্শ / Advice</h3>
             <p id="abn"></p>
             <p id="aen" class="pd-en"></p>
-            <h3 id="mh">💊 ওষুধ / Medicine</h3>
+            <h3 id="mh">ওষুধ / Medicine</h3>
             <ul id="med" class="pd-list"></ul>
             <small id="medn" class="pd-note"></small>
             <div id="gem" class="hide">
-              <div class="pd-sec"><h4>🔎 লক্ষণ</h4><ul id="g1"></ul></div>
-              <div class="pd-sec"><h4>🧬 কারণ</h4><p id="g2"></p></div>
-              <div class="pd-sec"><h4>💊 রাসায়নিক ওষুধ</h4><ul id="g3"></ul><small>ডোজ প্যাকেটের লেবেল অনুযায়ী দিন, মাস্ক-গ্লাভস পরুন।</small></div>
-              <div class="pd-sec"><h4>🌱 জৈব সমাধান</h4><ul id="g4"></ul></div>
-              <div class="pd-sec"><h4>🛠 চাষাবাদ ব্যবস্থা</h4><ul id="g5"></ul></div>
-              <div class="pd-sec"><h4>🛡 প্রতিরোধ</h4><ul id="g6"></ul></div>
+              <div class="pd-sec"><h4><i data-icon="search"></i>লক্ষণ</h4><ul id="g1"></ul></div>
+              <div class="pd-sec"><h4><i data-icon="dna"></i>কারণ</h4><p id="g2"></p></div>
+              <div class="pd-sec"><h4><i data-icon="flask"></i>রাসায়নিক ওষুধ</h4><ul id="g3"></ul><small>ডোজ প্যাকেটের লেবেল অনুযায়ী দিন, মাস্ক-গ্লাভস পরুন।</small></div>
+              <div class="pd-sec"><h4><i data-icon="sprout"></i>জৈব সমাধান</h4><ul id="g4"></ul></div>
+              <div class="pd-sec"><h4><i data-icon="tool"></i>চাষাবাদ ব্যবস্থা</h4><ul id="g5"></ul></div>
+              <div class="pd-sec"><h4><i data-icon="shield"></i>প্রতিরোধ</h4><ul id="g6"></ul></div>
             </div>
             <small id="top" class="pd-note"></small>
           </div>
         </section>
 
         <section class="pd-card pd-wide">
-          <div class="pd-hist-head"><p class="pd-kicker">📋 স্ক্যান ইতিহাস / History</p><button type="button" class="pd-btn danger" id="hclr">🗑 সব মুছুন</button></div>
+          <div class="pd-hist-head"><p class="pd-kicker">স্ক্যান ইতিহাস / History</p><button type="button" class="pd-btn danger" id="hclr"><i data-icon="trash"></i><span>সব মুছুন</span></button></div>
           <small id="hn" class="pd-note"></small>
           <div id="hist" class="pd-hgrid"></div>
         </section>
@@ -101,7 +101,7 @@
   </main>
 
   <dialog id="dlg" class="pd-dialog" aria-labelledby="dlg-title">
-    <h3 id="dlg-title">⚙️ Gemini AI সেটিংস</h3>
+    <h3 id="dlg-title">Gemini AI সেটিংস</h3>
     <label class="pd-check"><input type="checkbox" id="kon"> Gemini AI ব্যবহার করুন</label>
     <label class="pd-field">API Key<input id="kk" type="password" autocomplete="off" spellcheck="false" placeholder="Google AI Studio থেকে নেওয়া key"></label>
     <label class="pd-field">Model<input id="km" type="text" spellcheck="false"></label>

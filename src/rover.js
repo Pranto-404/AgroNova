@@ -459,11 +459,11 @@ export function initRover(container, { field = false, showcase = false, onProjec
       fx.push(ring)
       return ring
     }
-    glowLine(3.02, 0.9)
-    glowLine(2.62, 0.22, 0.006)
+    glowLine(3.02, 0.28, 0.006)
+    glowLine(2.62, 0.08, 0.004)
     const grid = new THREE.PolarGridHelper(2.9, 16, 6, 96, accent, accent)
     grid.material.transparent = true
-    grid.material.opacity = 0.07
+    grid.material.opacity = 0.035
     grid.material.depthWrite = false
     grid.position.y = -0.036
     scene.add(grid)
@@ -641,7 +641,7 @@ export function initRover(container, { field = false, showcase = false, onProjec
     // A field-scan ring sweeps out across the turntable.
     const sweep = (t * 0.22) % 1
     scanRing.scale.setScalar(0.4 + sweep * 2.55)
-    scanRing.material.opacity = Math.sin(sweep * Math.PI) * (focus('log') ? 0.5 : 0.28)
+    scanRing.material.opacity = Math.sin(sweep * Math.PI) * (focus('log') ? 0.35 : 0.12)
   }
 
   const visibilityObserver = new IntersectionObserver(([entry]) => {
