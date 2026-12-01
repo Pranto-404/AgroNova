@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a100c">
-  <meta name="description" content="AgroNova Plant Doctor: photograph a leaf to check for crop disease, with offline colour analysis or Gemini AI, treatment advice in Bangla and a scan history.">
+  <meta name="description" content="AgroNova Plant Doctor: photograph a leaf to check for crop disease, with plant and disease identification in the cloud (Pl@ntNet and Gemini), person detection, treatment advice in Bangla and a scan history.">
   <link rel="icon" href="/media/agronova-mark.png" type="image/png">
   <title>Plant Doctor — AgroNova</title>
 </head>
@@ -25,7 +25,7 @@
         <div>
           <p class="eyebrow"><span class="rule-mark"></span> AgroNova · উদ্ভিদ রোগ নির্ণয়</p>
           <h1>Plant <span>Doctor</span></h1>
-          <p class="lead">একটি পাতার ছবি দিন। AgroNova রং আর দাগ দেখে রোগ চিনবে, আর বাংলায় চিকিৎসার পরামর্শ দেবে। Gemini AI চালু করলে ফলাফল আরো নিখুঁত হয়।</p>
+          <p class="lead">একটি পাতার ছবি দিন। AgroNova রং আর দাগ দেখে রোগ চিনবে, আর বাংলায় চিকিৎসার পরামর্শ দেবে। ছবি ক্লাউডে Pl@ntNet আর Gemini দিয়ে যাচাই হয়, আর ক্যামেরায় মানুষ দেখা গেলে চিহ্নিত হয়।</p>
         </div>
         <span class="pd-mode" id="mode"></span>
       </div>
@@ -34,8 +34,12 @@
     <section class="pd-body">
       <div class="wrap pd-grid">
         <section class="pd-card" aria-label="ছবি">
-          <video id="cam" class="pd-view hide" autoplay playsinline muted></video>
-          <video id="rcam" class="pd-view hide" autoplay playsinline muted aria-label="রোবটের লাইভ ক্যামেরা"></video>
+          <div class="pd-live">
+            <video id="cam" class="pd-view hide" autoplay playsinline muted></video>
+            <video id="rcam" class="pd-view hide" autoplay playsinline muted aria-label="রোবটের লাইভ ক্যামেরা"></video>
+            <canvas id="ov" class="pd-ov" aria-hidden="true"></canvas>
+          </div>
+          <small id="dst" class="pd-note" role="status"></small>
           <div id="pair" class="pd-two">
             <canvas id="snap" class="pd-view" aria-label="আপনার ছবি"></canvas>
             <canvas id="map" class="pd-view" aria-label="রোগের জায়গা"></canvas>
@@ -54,7 +58,7 @@
             <button type="button" class="pd-btn" id="bcam"><i data-icon="video"></i><span>ক্যামেরা চালু</span></button>
             <button type="button" class="pd-btn" id="brobot"><i data-icon="rover"></i><span>রোবট ক্যামেরা</span></button>
             <button type="button" class="pd-btn primary hide" id="bsnap"><i data-icon="shutter"></i><span>ছবি তুলুন</span></button>
-            <button type="button" class="pd-btn ghost" id="bset"><i data-icon="sliders"></i><span>Gemini সেটিংস</span></button>
+            <button type="button" class="pd-btn ghost hide" id="bauto" aria-pressed="false"><i data-icon="history"></i><span>অটো স্ক্যান চালু</span></button>
           </div>
           <form id="rform" class="pd-robot hide">
             <label class="pd-field">রোবট ক্যামেরার ঠিকানা (camera bridge)<input id="rurl" type="url" inputmode="url" spellcheck="false" placeholder="https://….trycloudflare.com"></label>
@@ -87,6 +91,15 @@
               <div class="pd-sec"><h4><i data-icon="tool"></i>চাষাবাদ ব্যবস্থা</h4><ul id="g5"></ul></div>
               <div class="pd-sec"><h4><i data-icon="shield"></i>প্রতিরোধ</h4><ul id="g6"></ul></div>
             </div>
+            <div id="cloud" class="pd-cloud hide">
+              <h3>ক্লাউড যাচাই / Cloud check</h3>
+              <canvas id="cann" class="pd-ann hide" aria-label="আক্রান্ত জায়গা চিহ্নিত ছবি"></canvas>
+              <small id="cann-n" class="pd-note"></small>
+              <p id="cppl" class="pd-ppl"></p>
+              <div id="csp-w" class="pd-sec"><h4>গাছ / Plant (Pl@ntNet)</h4><ul id="csp" class="pd-list"></ul></div>
+              <div id="cdz-w" class="pd-sec"><h4>সম্ভাব্য রোগ / Disease (Pl@ntNet)</h4><ul id="cdz" class="pd-list"></ul></div>
+              <small id="csrc" class="pd-note"></small>
+            </div>
             <small id="top" class="pd-note"></small>
           </div>
         </section>
@@ -99,15 +112,6 @@
       </div>
     </section>
   </main>
-
-  <dialog id="dlg" class="pd-dialog" aria-labelledby="dlg-title">
-    <h3 id="dlg-title">Gemini AI সেটিংস</h3>
-    <label class="pd-check"><input type="checkbox" id="kon"> Gemini AI ব্যবহার করুন</label>
-    <label class="pd-field">API Key<input id="kk" type="password" autocomplete="off" spellcheck="false" placeholder="Google AI Studio থেকে নেওয়া key"></label>
-    <label class="pd-field">Model<input id="km" type="text" spellcheck="false"></label>
-    <small class="pd-note">Key শুধু এই ব্রাউজারে থাকে, অন্য কোথাও যায় না। ছবি বিশ্লেষণের জন্য সরাসরি Google এ পাঠানো হয়। ফ্রি key পাবেন <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> থেকে।</small>
-    <div class="pd-actions"><button type="button" class="pd-btn primary" id="ksave">সেভ</button><button type="button" class="pd-btn" id="kclose">বন্ধ</button></div>
-  </dialog>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
