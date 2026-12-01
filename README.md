@@ -12,7 +12,7 @@ AgroNova is a modular precision agriculture rover prototype. The public showcase
 
 ## Connect the real robot
 
-Flash [`firmware/AgroNova`](firmware/AgroNova) to the ESP32, join the robot's **agromonitor** hotspot (password `12345678`) and open `http://192.168.4.1` for the offline panel. Give it an internet Wi-Fi once on that page; the robot then also serves its panel at `http://agronova.local` and links itself to Mission Control through a free MQTT broker. Full guide with wiring, camera bridge and troubleshooting (English + বাংলা): [`docs/ROBOT-SETUP.md`](docs/ROBOT-SETUP.md).
+Upload [`firmware/AgroNova`](firmware/AgroNova) to the ESP32, join the robot's **AgroNova** hotspot (password `12345678`) and open `http://192.168.4.1` for the offline control page. Open `http://192.168.4.1/wifi` once to give the robot an internet Wi-Fi; it then links itself to Mission Control through a free MQTT broker. [`firmware/AgroNovaSensors`](firmware/AgroNovaSensors) is a separate version with soil, air and distance sensors. Full guide with wiring, camera bridge and troubleshooting (English + বাংলা): [`docs/ROBOT-SETUP.md`](docs/ROBOT-SETUP.md).
 
 ## Run locally
 

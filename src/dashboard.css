@@ -133,32 +133,32 @@
   .dash-pill { font-size: 9px; padding: 5px 7px; }
 }
 
-/* ---------- AgroMonitor console ---------- */
-[data-robot=agromonitor] :is(.drive-card, #sensor-grid, .dash-grid.tools, .chart-card, #camera-save) { display: none; }
-[data-robot=agromonitor] .dash-grid.top { grid-template-columns: minmax(0, 1fr); }
-[data-robot=agromonitor] .camera-card { max-width: 900px; width: 100%; justify-self: center; }
-.am-console { margin-bottom: 12px; }
-.am-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.am-facts dd { font-weight: 700; color: var(--green); }
-.am-grid { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); }
-.am-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.am-seg .dash-btn[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #18200f; }
-.am-seg .dash-btn[aria-pressed=true]::after { content: none; }
-.am-arm { min-height: 48px; font-size: 14px; }
-.am-view { display: grid; gap: 12px; }
-.am-view[hidden] { display: none; }
-.am-drive { grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); align-items: center; }
-.am-drive .joystick { width: min(100%, 230px); }
+/* ---------- AgroNova RC console ---------- */
+[data-robot=rc] :is(.drive-card, #sensor-grid, .dash-grid.tools, .chart-card, #camera-save) { display: none; }
+[data-robot=rc] .dash-grid.top { grid-template-columns: minmax(0, 1fr); }
+[data-robot=rc] .camera-card { max-width: 900px; width: 100%; justify-self: center; }
+.rc-console { margin-bottom: 12px; }
+.rc-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rc-facts dd { font-weight: 700; color: var(--green); }
+.rc-grid { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); }
+.rc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.rc-seg .dash-btn[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #18200f; }
+.rc-seg .dash-btn[aria-pressed=true]::after { content: none; }
+.rc-arm { min-height: 48px; font-size: 14px; }
+.rc-view { display: grid; gap: 12px; }
+.rc-view[hidden] { display: none; }
+.rc-drive { grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); align-items: center; }
+.rc-drive .joystick { width: min(100%, 230px); }
 .joystick[data-locked=true] { opacity: .45; cursor: not-allowed; }
-.am-stack { display: grid; gap: 10px; }
-.am-move { font: 700 30px/1 var(--display); color: var(--green); letter-spacing: .02em; }
-.am-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.am-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.am-rows { display: grid; gap: 0; margin: 0; }
-.am-rows div { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #2c3f2e; font-size: 13px; color: #bccab8; }
-.am-rows dd { margin: 0; color: #eef3e8; font-weight: 700; }
-#am-console .slider input:disabled { opacity: .45; }
+.rc-stack { display: grid; gap: 10px; }
+.rc-move { font: 700 30px/1 var(--display); color: var(--green); letter-spacing: .02em; }
+.rc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rc-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.rc-rows { display: grid; gap: 0; margin: 0; }
+.rc-rows div { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #2c3f2e; font-size: 13px; color: #bccab8; }
+.rc-rows dd { margin: 0; color: #eef3e8; font-weight: 700; }
+#rc-console .slider input:disabled { opacity: .45; }
 @media (max-width: 900px) {
-  .am-grid, .am-drive, .am-two, .am-three { grid-template-columns: minmax(0, 1fr); }
-  .am-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rc-grid, .rc-drive, .rc-two, .rc-three { grid-template-columns: minmax(0, 1fr); }
+  .rc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
