@@ -19,8 +19,9 @@ api:
   origin: "*"
   # Only the viewer pages are reachable. This blocks the config/admin API when the
   # bridge is shared over the internet with the tunnel.
-  # "/" serves the built-in viewer pages (stream.html and its scripts).
   allow_paths:
+    # "/" serves go2rtc's built-in viewer pages (stream.html and its scripts).
+    # Without it stream.html returns 404, because static files are registered at "/".
     - /
     - /api/ws
     - /api/webrtc

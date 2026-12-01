@@ -667,6 +667,28 @@ NetCfg cfg;                            // shared: always lock cfgLock to touch i
 SemaphoreHandle_t cfgLock = nullptr;
 volatile bool netReload = true;        // cloudTask (re)applies cfg when set
 volatile bool gCloud = false;          // true while linked to the live website
+volatile int gStaReason = 0;           // why the last internet Wi-Fi try failed (ESP-IDF reason code)
+volatile bool gScanBusy = false;       // a Wi-Fi search is running: do not start a join
+volatile bool gStaKick = false;        // join again right away (after a search)
+
+// Records why joining the internet Wi-Fi failed, so /wifi can tell the user.
+void onWifiEvent(arduino_event_id_t event, arduino_event_info_t info) {
+  if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) gStaReason = info.wifi_sta_disconnected.reason;
+  else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) gStaReason = 0;
+}
+
+const char *staReasonText(int reason) {
+  switch (reason) {
+    case 0: return "";
+    case 201: return "Wi-Fi name not found. The robot only sees 2.4 GHz Wi-Fi: use the 2.4 GHz network, or set the phone hotspot band to 2.4 GHz. Also check the name spelling.";
+    case 2: case 14: case 15: case 202: case 204:
+      return "Wrong Wi-Fi password (check capital and small letters).";
+    case 210: case 211:
+      return "This Wi-Fi's security is not supported. Set the hotspot security to WPA2 (not WPA3 only).";
+    case 212: return "Signal too weak. Bring the robot closer to the Wi-Fi.";
+    default: return "Could not join yet. Retrying.";
+  }
+}
 volatile uint32_t gPublishAt = 0;      // ask cloudTask to send status soon
 
 String randomHex(size_t bytes) {
@@ -742,6 +764,7 @@ label{display:block;margin:10px 0 4px;color:var(--m);font-size:12px}input{width:
 button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 16px;background:var(--l);color:#10221a;margin-top:12px;cursor:pointer}button.g{background:#1d3532;color:var(--t);border:1px solid #375046}button.r{background:#4d2b2b;color:#ffb7a8;border:1px solid #8d4c4c}
 .k{font-family:ui-monospace,Consolas,monospace;background:#0b1c20;border:1px solid #375046;border-radius:12px;padding:10px;word-break:break-all;font-size:12px;margin-top:6px}
 .on{color:var(--l)}.off{color:var(--r)}#msg{min-height:20px;color:var(--l);font-weight:700}details summary{cursor:pointer;color:var(--m);margin-top:10px}
+#nets{display:grid;gap:6px;margin-top:10px}#nets button{margin:0;text-align:left;display:flex;justify-content:space-between;background:#0b1c20;color:var(--t);border:1px solid #375046;font-weight:600}#nets button small{color:var(--m)}.why{display:block;color:#ffc897;font-weight:600;font-size:12px;margin-top:4px;word-break:normal;text-align:left}
 </style></head><body><div class=w>
 <a href=/>&larr; Back to control panel</a>
 <h1>Internet &amp; live website</h1>
@@ -752,8 +775,9 @@ button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 16p
 <div class=row><span>Robot ID</span><b id=id>-</b></div>
 </section>
 <form class=p id=f><h2>1. Internet Wi-Fi</h2>
-<label for=ssid>Wi-Fi name</label><input id=ssid name=ssid list=nets autocomplete=off required maxlength=32>
-<datalist id=nets></datalist>
+<button type=button class=g id=scan>Find Wi-Fi networks</button>
+<div id=nets></div>
+<label for=ssid>Wi-Fi name</label><input id=ssid name=ssid autocomplete=off required maxlength=32>
 <label for=pass>Password</label><input id=pass name=pass type=password maxlength=64 placeholder="leave empty to keep the saved one">
 <details><summary>Advanced: own MQTT broker or website</summary>
 <label for=host>MQTT broker</label><input id=host name=host maxlength=64>
@@ -762,7 +786,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 16p
 <label for=mpass>Password (optional)</label><input id=mpass name=mpass type=password maxlength=64 placeholder="leave empty to keep the saved one">
 <label for=dash>Website address</label><input id=dash name=dash maxlength=120>
 </details>
-<button>Save and connect</button> <button type=button class=g id=scan>Find Wi-Fi networks</button>
+<button>Save and connect</button>
 <p id=msg></p></form>
 <section class=p><h2>2. Open the live website</h2>
 <p>When the status above says <b class=on>Online</b>, copy this link, switch your phone back to internet (mobile data or your Wi-Fi) and open it. It pairs the website with this robot. Bookmark it.</p>
@@ -775,13 +799,13 @@ button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 16p
 const $=i=>document.getElementById(i);let filled=0;
 const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})}).then(r=>r.text());
 function load(){fetch('/i',{cache:'no-store'}).then(r=>r.json()).then(j=>{
-$('st').innerHTML=j.sta?'<span class=on>Connected to '+esc(j.ssid)+'</span> ('+j.rssi+' dBm)':(j.ssid?'<span class=off>Trying '+esc(j.ssid)+'...</span>':'<span class=off>Not set</span>');
+$('st').innerHTML=j.sta?'<span class=on>Connected to '+esc(j.ssid)+'</span> ('+j.rssi+' dBm)':(j.ssid?'<span class=off>Trying '+esc(j.ssid)+'...</span>'+(j.why?'<span class=why>'+esc(j.why)+'</span>':''):'<span class=off>Not set</span>');
 $('cl').innerHTML=j.cloud?'<span class=on>Online</span>':'<span class=off>Offline</span>';
 $('id').textContent=$('id2').textContent=j.id;$('ky').textContent=j.key;$('lk').textContent=j.link;
 if(!filled){filled=1;$('ssid').value=j.ssid;$('host').value=j.host;$('port').value=j.port;$('user').value=j.user;$('dash').value=j.dash}}).catch(()=>{})}
 function esc(t){const d=document.createElement('i');d.textContent=t;return d.innerHTML}
 $('f').onsubmit=e=>{e.preventDefault();$('msg').textContent='Saving...';post('/wifi/save',Object.fromEntries(new FormData($('f')))).then(t=>{$('msg').textContent=t;$('pass').value='';$('mpass').value=''}).catch(()=>$('msg').textContent='Saved. If this page stops, rejoin the AgroNova hotspot.')};
-$('scan').onclick=()=>{$('msg').textContent='Searching (about 3 s)...';fetch('/wifi/scan').then(r=>r.json()).then(l=>{$('nets').innerHTML='';l.forEach(n=>{const o=document.createElement('option');o.value=n;$('nets').append(o)});$('msg').textContent=l.length+' networks found. Tap the Wi-Fi name box to pick one.'}).catch(()=>$('msg').textContent='Search failed, type the name instead.')};
+$('scan').onclick=()=>{$('msg').textContent='';$('nets').innerHTML='<small>Searching, about 5 s...</small>';fetch('/wifi/scan',{cache:'no-store'}).then(r=>r.json()).then(d=>{$('nets').innerHTML='';if(!d.ok||!d.list.length){$('nets').innerHTML='<small>No Wi-Fi found. Press Find again, or type the name below.</small>';return}d.list.forEach(n=>{const b=document.createElement('button');b.type='button';b.innerHTML=esc(n.s)+' <small>'+(n.r>-60?'strong':n.r>-75?'good':'weak')+'</small>';b.onclick=()=>{$('ssid').value=n.s;$('nets').innerHTML='';$('pass').focus()};$('nets').append(b)});$('nets').insertAdjacentHTML('beforeend','<small>Tap your Wi-Fi. Only 2.4 GHz Wi-Fi is shown: if yours is missing it is 5 GHz or too far.</small>')}).catch(()=>{$('nets').innerHTML='<small>Search failed (the page may have reconnected). Press Find again.</small>'})};
 $('cp').onclick=()=>{const t=$('lk').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('cp').textContent='Copied!').catch(()=>{const r=document.createRange();r.selectNode($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent='Selected: press Copy'})};
 $('fg').onclick=()=>{if(confirm('Forget the internet Wi-Fi?'))post('/wifi/forget').then(t=>{$('msg').textContent=t;filled=0;load()})};
 $('nk').onclick=()=>{if(confirm('Make a new key? Old website links will stop working.'))post('/wifi/newkey').then(t=>{$('msg').textContent=t;load()})};
@@ -806,6 +830,7 @@ void handleInfo() {
   doc["rssi"] = sta ? WiFi.RSSI() : 0;
   doc["staIp"] = sta ? WiFi.localIP().toString() : String("");
   doc["cloud"] = (bool)gCloud;
+  doc["why"] = sta ? "" : staReasonText(gStaReason);
   doc["host"] = c.host;
   doc["port"] = c.port;
   doc["user"] = c.user;
@@ -817,19 +842,36 @@ void handleInfo() {
 }
 
 void handleScan() {
+  // A search cannot run while the robot is busy trying to join a Wi-Fi, so pause that first.
+  gScanBusy = true;
+  if (WiFi.status() != WL_CONNECTED) {
+    WiFi.disconnect(false, false);
+    delay(150);
+  }
   int n = WiFi.scanNetworks();          // about 2-3 s; the hotspot keeps running
+  if (n < 0) {
+    delay(600);
+    n = WiFi.scanNetworks();
+  }
   JsonDocument doc;
-  JsonArray list = doc.to<JsonArray>();
-  for (int i = 0; i < n && list.size() < 20; i++) {
+  doc["ok"] = n >= 0;
+  JsonArray list = doc["list"].to<JsonArray>();
+  for (int i = 0; i < n && list.size() < 25; i++) {
     String name = WiFi.SSID(i);
     if (!name.length()) continue;
     bool dup = false;
-    for (JsonVariant v : list) if (name == v.as<const char *>()) dup = true;
-    if (!dup) list.add(name);
+    for (JsonVariant v : list) if (name == (v["s"] | "")) dup = true;
+    if (dup) continue;
+    JsonObject item = list.add<JsonObject>();
+    item["s"] = name;
+    item["r"] = WiFi.RSSI(i);
   }
   WiFi.scanDelete();
+  gScanBusy = false;
+  gStaKick = true;                      // go back to joining the saved Wi-Fi
   String out;
   serializeJson(doc, out);
+  server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", out);
 }
 
@@ -1078,7 +1120,8 @@ void cloudTask(void *arg) {
       tStatus = "agronova/" + net.id + "/status";
       tCmd = "agronova/" + net.id + "/cmd";
       tAck = "agronova/" + net.id + "/ack";
-      WiFi.disconnect(false, true);
+      WiFi.disconnect(false, false);
+      gStaReason = 0;
       staTryMs = now - 3600000UL;        // try to join right away
       mqttTryMs = 0;
     }
@@ -1093,9 +1136,15 @@ void cloudTask(void *arg) {
 
     // Join the internet Wi-Fi. Each try makes the radio search all channels, which
     // briefly disturbs the hotspot, so retry less often while someone uses it.
-    uint32_t retry = WiFi.softAPgetStationNum() ? 120000UL : 20000UL;
-    if (!sta && net.ssid.length() && (uint32_t)(now - staTryMs) >= retry) {
+    uint32_t retry = WiFi.softAPgetStationNum() ? 30000UL : 15000UL;
+    if (gStaKick) {
+      gStaKick = false;
+      staTryMs = now - retry;
+    }
+    if (!sta && !gScanBusy && net.ssid.length() && (uint32_t)(now - staTryMs) >= retry) {
       staTryMs = now;
+      WiFi.disconnect(false, false);    // end any half-finished try first
+      delay(100);
       DBG("[Internet] joining %s...\n", net.ssid.c_str());
       WiFi.begin(net.ssid.c_str(), net.pass.c_str());
     }
@@ -1403,6 +1452,7 @@ void setup() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
   WiFi.setAutoReconnect(false);   // cloudTask retries gently so the hotspot stays steady
+  WiFi.onEvent(onWifiEvent);
   WiFi.setSleep(false);
   WiFi.softAPConfig(AP_IP, AP_GATEWAY, AP_SUBNET);
   WiFi.softAP(AP_SSID, AP_PASSWORD, 6, 0, 4);
