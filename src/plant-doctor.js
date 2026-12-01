@@ -154,20 +154,22 @@ async function run(src){
    $("gem").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
   return;}
  const pdz=dz&&dz.results&&dz.results[0]&&dz.results[0].score>=25?dz.results[0]:null;
- let dis,health=r?r.health:100,lp=r?r.lp:0,lv=lp<5?"low":(lp<20?"medium":"high"),abn,aen,cf;
+ let medKey="other",dis,health=r?r.health:100,lp=r?r.lp:0,lv=lp<5?"low":(lp<20?"medium":"high"),abn,aen,cf;
  if(g){dis=(g.disease_bn||"")+(g.disease_en?" / "+g.disease_en:"");
   if(g.plant_bn||g.plant_en){dis=(g.plant_bn||g.plant_en)+": "+dis;}
   const h2=Number(g.health_percent);if(isFinite(h2)){health=h2;}
   if(["low","medium","high"].indexOf(g.severity)>=0){lv=g.severity;}
   abn=g.advice_bn||"";aen=g.advice_en||"";cf="Gemini নিশ্চয়তা: "+g.confidence+"%"+(r?" | স্থানীয় দাগ: "+r.comps+" টি":"");}
- else{const t=r?r.t:"other";
+ else{let t=r?r.t:"other";
+  if(pdz){const n=pdz.name;t=/blight|rot/i.test(n)?"blight":/rust/i.test(n)?"rust":/virus|mosaic|curl/i.test(n)?"yellow":/spot|mould|mold|mildew|blotch/i.test(n)?"spot":"other";}
   dis=pdz?pdz.name:(t==="healthy"?"সুস্থ / Healthy":(t==="other"?"সম্ভাব্য রোগ / Possible disease":names[ti[t]]));
-  abn=ADV[t][0];aen=ADV[t][1];
-  cf=pdz?"Pl@ntNet মিল: "+pdz.score+"%। বিস্তারিত বাংলা রিপোর্টের জন্য Gemini key যোগ করুন।":"আনুমানিক (রং ও দাগ বিশ্লেষণ)।";}
+  medKey=t;abn=ADV[t][0];aen=ADV[t][1];
+  if(pdz&&lv==="low"){lv="medium";}
+  cf=(pdz?"Pl@ntNet মিল: "+pdz.score+"%।":"আনুমানিক (রং ও দাগ বিশ্লেষণ)।")+(st.gemini?" Gemini এখন ব্যস্ত ছিল, বাংলা রিপোর্টের জন্য একটু পরে আবার চেষ্টা করুন।":"");}
  $("msg").textContent=(!g&&!pdz&&r&&r.t==="other")?"রোগের ধরন স্পষ্ট নয়, আরেকটি ছবি তুলুন।":"";
  $("dis").textContent=dis;setSev(lv);setHealth(health);$("cf").textContent=cf;$("abn").textContent=abn;$("aen").textContent=aen;
  $("top").textContent="";
- if(g){fillGem(g);$("gem").classList.remove("hide");showLocal(false);}else{$("gem").classList.add("hide");showLocal(true);fillMed(r?r.t:"other",crop);}
+ if(g){fillGem(g);$("gem").classList.remove("hide");showLocal(false);}else{$("gem").classList.add("hide");showLocal(true);fillMed(medKey,crop);}
  $("res").classList.remove("hide");
  saveHist(photo,dis,health,lv,abn);}
 
