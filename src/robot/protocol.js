@@ -156,7 +156,7 @@ export function cameraPlan(url, pageProtocol = "https:") {
   if (!["http:", "https:"].includes(parsed.protocol)) return { kind: "unsupported", url };
   const blocked = pageProtocol === "https:" && parsed.protocol === "http:";
   const path = parsed.pathname.toLowerCase();
-  const isGo2rtc = path === "/" || path.endsWith("/stream.html") || parsed.port === "1984";
+  const isGo2rtc = path === "/" || path.endsWith("/stream.html") || parsed.port === "1984" || parsed.port === "1990";
   const isImage = /mjpe?g|stream|snapshot|\.jpg|video|capture|cgi/.test(path + parsed.search) && !isGo2rtc;
   if (blocked) return { kind: "blocked", url };
   if (isGo2rtc) {

@@ -61,4 +61,5 @@ test("camera plans respect mixed-content rules", () => {
   assert.match(cameraPlan("https://cam.trycloudflare.com", "https:").url, /stream\.html\?src=agronova/);
   assert.equal(cameraPlan("http://192.168.1.61:81/stream", "http:").kind, "image");
   assert.equal(cameraPlan("rtsp://192.168.1.60/stream1", "https:").kind, "unsupported");
+  assert.match(cameraPlan("http://192.168.0.107:1990", "http:").url, /:1990\/stream\.html\?src=agronova/);
 });

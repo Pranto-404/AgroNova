@@ -634,3 +634,6 @@ if (pairing) {
 } else if (store.get("auto") === "online" && savedOnline && isRobotId(savedOnline.id)) {
   $("form-online").requestSubmit();
 }
+
+// Camera pan/tilt arrows on the live video (needs agronova-bridge on the camera laptop).
+import "./ptz.js";
