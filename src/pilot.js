@@ -1,3 +1,5 @@
+import { captureFrame } from "./live-video.js";
+
 // Mission Control helpers for phones: hide or enlarge the camera, and keep the
 // pinned camera right under the header whatever its height.
 const card = document.querySelector(".camera-card");
@@ -25,7 +27,7 @@ if (card && view) {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else view.requestFullscreen?.().catch(() => {});
   });
-  // Live capture from the camera bridge (go2rtc snapshot API).
+  // Live capture from the camera bridge: a frame from its video stream (no ffmpeg needed).
   const shot = document.createElement("button");
   shot.type = "button";
   shot.textContent = "📸";
@@ -36,10 +38,13 @@ if (card && view) {
     const base = liveBase();
     if (!base) return;
     try {
-      const response = await fetch(`${base}/api/frame.jpeg?src=agronova`, { cache: "no-store" });
-      if (!response.ok) throw new Error(response.status);
+      shot.textContent = "⏳";
+      const canvas = await captureFrame(base);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      if (!blob) throw new Error("empty");
+      shot.textContent = "📸";
       const link = Object.assign(document.createElement("a"), {
-        href: URL.createObjectURL(await response.blob()),
+        href: URL.createObjectURL(blob),
         download: `agronova-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.jpg`,
       });
       link.click();

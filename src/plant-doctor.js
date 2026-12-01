@@ -1,5 +1,6 @@
 import "./page.js";
 import "./plant-doctor.css";
+import { playLive, captureFrame } from "./live-video.js";
 
 // AgroNova Plant Doctor: offline colour analysis, optional Gemini AI (the
 // user's own key, kept in this browser only) and a local scan history.
@@ -190,29 +191,25 @@ $("kclose").onclick=()=>$("dlg").close();
 badge();renderHist();
 
 // ---- Robot camera (live capture through the AgroNova camera bridge) ----
-let robotLive=false;
+let robotLive=false, stopLive=null;
 function camBase(){
  const read=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}};
  const raw=new URLSearchParams(location.search).get("cam")||read("agronova.cameraLive")||read("agronova.camera")||"";
  try{return raw?new URL(raw).origin:"";}catch(e){return "";}}
-function stopRobot(){if(!robotLive){return;}robotLive=false;const im=$("rcam");im.removeAttribute("src");im.classList.add("hide");
+function stopRobot(){if(!robotLive){return;}robotLive=false;if(stopLive){stopLive();stopLive=null;}$("rcam").classList.add("hide");
  $("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("brobot").textContent="🤖 রোবট ক্যামেরা";}
 function startRobot(base){
  if(location.protocol==="https:"&&base.startsWith("http:")){$("mst").textContent="⚠️ http:// ঠিকানা এখানে চলে না। ক্যামেরা ব্রিজের https://… ঠিকানাটা দিন।";return;}
  if(stream){stopCam();}
  robotLive=true;$("rform").classList.add("hide");$("mst").textContent="";
- const im=$("rcam");im.crossOrigin="anonymous";
- im.onerror=()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা আর ঠিকানাটা ঠিক কিনা দেখুন।";$("rform").classList.remove("hide");}};
- im.src=base+"/api/stream.mjpeg?src=agronova";
- im.dataset.base=base;im.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("brobot").textContent="⏹ রোবট ক্যামেরা বন্ধ";
+ const v=$("rcam");v.dataset.base=base;
+ stopLive=playLive(v,base,{onError:()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা আর ঠিকানাটা ঠিক কিনা দেখুন।";$("rform").classList.remove("hide");}}});
+ v.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("brobot").textContent="⏹ রোবট ক্যামেরা বন্ধ";
  try{localStorage.setItem("agronova.cameraLive",JSON.stringify(base));}catch(e){}}
 async function snapRobot(){
- const base=$("rcam").dataset.base;$("msg").textContent="রোবট ক্যামেরা থেকে ছবি নেওয়া হচ্ছে...";
- try{const r=await fetch(base+"/api/frame.jpeg?src=agronova",{cache:"no-store"});if(!r.ok){throw new Error("HTTP "+r.status);}
-  const url=URL.createObjectURL(await r.blob());const im=new Image();
-  im.onload=()=>{stopRobot();run(im);URL.revokeObjectURL(url);};
-  im.onerror=()=>{$("msg").textContent="ছবি খোলা যায়নি।";};im.src=url;}
- catch(e){$("msg").textContent="⚠️ রোবট ক্যামেরা থেকে ছবি আসেনি ("+(e.message||e)+")।";}}
+ const v=$("rcam");$("msg").textContent="রোবট ক্যামেরা থেকে ছবি নেওয়া হচ্ছে...";
+ try{const c=await captureFrame(v.dataset.base,v);stopRobot();run(c);}
+ catch(e){$("msg").textContent="⚠️ রোবট ক্যামেরা থেকে ছবি আসেনি ("+(e.message||e)+")। ভিডিও চলা শুরু হলে আবার চাপুন।";}}
 $("brobot").onclick=()=>{
  if(robotLive){stopRobot();return;}
  const base=camBase();
