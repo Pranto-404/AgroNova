@@ -103,3 +103,91 @@ export function createSimulatedRobot(handlers) {
     },
   };
 }
+
+// A model of the AgroMonitor firmware (firmware/AgroMonitor), same rules:
+// the RC remote is the master, WEBSITE must be chosen and then armed, every
+// source switch disarms, and the robot stops if control frames stop arriving.
+export function createAgroMonitorSim(handlers, { timeoutMs = 1200 } = {}) {
+  const start = Date.now();
+  const SAFE = { mode: 1, steer: 0, drive: 0, throttle: 0, height: 0, drill: 0, func: 1, arm1: 100, arm2: 100, arm3: 100 };
+  const sim = {
+    rc: true, wantWeb: false, srcWeb: false, armed: false, lastWeb: 0, web: { ...SAFE },
+    active: false, sel: { ...SAFE }, prevMode: 0, prevFunc: 0, seedMiddle: 0, seedStart: 0,
+    seed: false, seedDone: false, water: false, arm: [100, 100, 100], target: [100, 100, 100],
+  };
+  let tick, lastPublish = 0;
+  const drillSpeed = value => Math.abs(value) <= 60 ? 0 : Math.round((Math.abs(value) - 60) / 40 * 100);
+  const ack = (command, ok, msg) => handlers.onAck({ id: command.id, c: command.c, ok, msg });
+  const disarm = () => { sim.armed = false; sim.web = { ...SAFE }; };
+
+  function state() {
+    return {
+      kind: "agromonitor", id: "demo", fw: "AgroMonitor 2.2 (demo)", ip: "192.168.1.77", host: "192.168.4.1", ssid: "Demo Wi-Fi",
+      rssi: -55 - Math.round(Math.random() * 6), up: Math.round((Date.now() - start) / 1000),
+      ar: sim.armed ? 1 : 0, sw: sim.srcWeb ? 1 : 0, rc: sim.rc ? 1 : 0, on: sim.active ? 1 : 0, m: sim.sel.mode,
+      sd: sim.seed ? 1 : 0, w: sim.water ? 1 : 0, ds: sim.active && sim.sel.mode === 2 ? drillSpeed(sim.sel.drill) : 0,
+      cl: 1, a: [...sim.arm],
+    };
+  }
+
+  function step() {
+    const now = Date.now();
+    // readSource()
+    let ok;
+    if (!sim.rc) { disarm(); sim.wantWeb = false; sim.srcWeb = false; ok = false; }
+    else {
+      if (sim.wantWeb !== sim.srcWeb) { sim.seed = sim.water = sim.seedDone = false; sim.prevMode = sim.prevFunc = 0; disarm(); }
+      sim.srcWeb = sim.wantWeb;
+      if (!sim.srcWeb) { disarm(); ok = true; }
+      else {
+        ok = sim.armed && now - sim.lastWeb <= timeoutMs;
+        if (sim.armed && !ok) sim.armed = false;
+      }
+    }
+    if (ok !== sim.active) { sim.seed = sim.water = sim.seedDone = false; sim.active = ok; sim.prevMode = sim.prevFunc = 0; }
+    sim.sel = ok && sim.srcWeb ? { ...sim.web } : { ...SAFE };
+    // runFarm()
+    const sel = sim.sel;
+    if (sel.mode !== sim.prevMode) { sim.seed = sim.water = sim.seedDone = false; sim.prevMode = sel.mode; sim.prevFunc = sel.func; sim.seedMiddle = now; }
+    if (sel.func !== sim.prevFunc) { sim.prevFunc = sel.func; sim.seedDone = false; if (sel.func === 2) sim.seedMiddle = now; }
+    if (!sim.active || sel.mode !== 2) { sim.seed = sim.water = false; }
+    else {
+      if (sim.seed && now - sim.seedStart >= 1000) sim.seed = false;
+      if (sel.func === 2 && !sim.seed && !sim.seedDone && now - sim.seedMiddle >= 500) { sim.seed = sim.seedDone = true; sim.seedStart = now; }
+      sim.water = sel.func === 3;
+    }
+    // runArm(): 1 degree per 20 ms
+    if (sim.active && sel.mode === 3) sim.target = [sel.arm1, sel.arm2, sel.arm3];
+    sim.arm = sim.arm.map((value, index) => value + Math.max(-3, Math.min(3, sim.target[index] - value)));
+    if (now - lastPublish >= (sim.armed ? 300 : 1000)) { lastPublish = now; handlers.onState(state()); }
+  }
+
+  return {
+    start() { tick = setInterval(step, 60); step(); handlers.onState(state()); },
+    stop() { clearInterval(tick); },
+    receive(command) {
+      if (!validateCommand(command)) return ack(command, false, "Invalid command");
+      const later = () => setTimeout(() => handlers.onState(state()), 80);
+      switch (command.c) {
+        case "ping": break;
+        case "stop": case "estop": case "amStop": disarm(); break;
+        case "amSrc":
+          if (command.src === 1 && !sim.rc) return ack(command, false, "Turn on the RC remote first (the remote is the master)");
+          sim.wantWeb = command.src === 1; break;
+        case "amArm":
+          if (!sim.srcWeb) return ack(command, false, "Choose WEBSITE as control source first");
+          sim.web = { ...SAFE }; sim.armed = true; sim.lastWeb = Date.now(); break;
+        case "amCtrl": {
+          if (!sim.armed || !sim.srcWeb) return ack(command, false, "Website is not armed");
+          const [mode, steer, drive, throttle, height, drill, func, arm1, arm2, arm3] = command.v;
+          sim.web = { mode, steer, drive, throttle, height, drill, func, arm1, arm2, arm3 };
+          sim.lastWeb = Date.now();
+          return;
+        }
+        default: return ack(command, false, "This robot does not know that command");
+      }
+      later();
+      ack(command, true, "OK");
+    },
+  };
+}

@@ -28,7 +28,7 @@
             <p class="eyebrow"><span class="rule-mark"></span> Live robot control</p>
             <h1>MISSION CONTROL<span>.</span></h1>
           </div>
-          <p>Turn the robot on. Once it joins your Wi-Fi, open its pairing link (shown on the robot's own panel) and everything connects here: sensors, camera, wheels, drill, seeder, pump, brushes and arm.</p>
+          <p>Turn the robot on. Once it has internet (set once on <code>192.168.4.1/wifi</code>), open its website link and everything connects here: control source, wheels, drill, seeder, pump, arm and camera.</p>
         </div>
 
         <div class="connect-card">
@@ -39,7 +39,7 @@
           </div>
 
           <form id="form-online" class="connect-form" data-panel="online">
-            <label>Robot ID <input id="robot-id" autocomplete="off" spellcheck="false" maxlength="16" placeholder="e.g. an7f3a9c"></label>
+            <label>Robot ID <input id="robot-id" autocomplete="off" spellcheck="false" maxlength="16" placeholder="e.g. am7f3a9c"></label>
             <label>Robot key <input id="robot-key" type="password" autocomplete="off" spellcheck="false" maxlength="40" placeholder="32 characters, shown on the robot panel"></label>
             <button type="submit" class="dash-btn primary">Connect</button>
             <details class="advanced">
@@ -48,18 +48,18 @@
               <label>Username <input id="robot-user" autocomplete="off"></label>
               <label>Password <input id="robot-pass" type="password" autocomplete="off"></label>
             </details>
-            <p class="form-hint">Tip: open <b>Online dashboard link</b> on the robot's panel and it fills these in for you. The key stays in this browser.</p>
+            <p class="form-hint">Tip: on the robot hotspot open <code>192.168.4.1/wifi</code>. Its website link fills these in for you. The key stays in this browser.</p>
           </form>
 
           <form id="form-local" class="connect-form" data-panel="local" hidden>
             <label>Robot IP <input id="robot-host" spellcheck="false" inputmode="url" placeholder="192.168.4.1" value="192.168.4.1"></label>
             <button type="submit" class="dash-btn primary" id="local-connect">Connect</button>
-            <p class="form-hint" id="local-hint">Connect your phone or laptop to the robot's Wi-Fi <b>agromonitor</b> (password <code>12345678</code>), type the robot's IP and press Connect. The robot's control panel opens with live sensors and every control. On the robot hotspot the IP is <code>192.168.4.1</code>. On your home Wi-Fi use the IP shown on the robot's LCD or <code>agronova.local</code>. This works without internet.</p>
+            <p class="form-hint" id="local-hint">Connect your phone or laptop to the robot's Wi-Fi <b>AgroMonitor</b> (password <code>12345678</code>), type the robot's IP and press Connect. The robot's own control panel opens with every control. On the robot hotspot the IP is <code>192.168.4.1</code>. This works without internet. To use this website over the internet instead, see step 2 of the setup guide below.</p>
           </form>
 
           <div class="connect-form" data-panel="demo" hidden>
-            <p class="form-hint">Runs a simulated AgroNova inside your browser so you can practise every control before the real robot is online.</p>
-            <button type="button" class="dash-btn primary" id="demo-start">Start demo robot</button>
+            <p class="form-hint">Runs a simulated robot inside your browser so you can practise every control before the real robot is online. <b>AgroMonitor</b> is your current rover (RC + website). <b>Sensor rover</b> shows the full sensor version.</p>
+            <div class="btn-row"><button type="button" class="dash-btn primary" id="demo-am">AgroMonitor demo</button><button type="button" class="dash-btn" id="demo-start">Sensor rover demo</button></div>
           </div>
 
           <div class="connect-foot">
@@ -80,6 +80,70 @@
           <div><dt>Firmware</dt><dd data-fact="fw">—</dd></div>
           <div><dt>Last update</dt><dd data-fact="seen">—</dd></div>
         </dl>
+
+        <section class="am-console" id="am-console" aria-label="AgroMonitor controls" hidden>
+          <dl class="robot-facts am-facts">
+            <div><dt>Command authority</dt><dd id="am-auth">—</dd></div>
+            <div><dt>RC remote</dt><dd id="am-rc">—</dd></div>
+            <div><dt>Active operation</dt><dd id="am-op">—</dd></div>
+            <div><dt>Hotspot phones</dt><dd id="am-cl">—</dd></div>
+          </dl>
+          <div class="dash-grid am-grid">
+            <article class="dash-card am-source">
+              <header><h2>Control source</h2><span class="tag" id="am-src-tag">Remote</span></header>
+              <p class="small" id="am-src-hint">The RC remote drives by default. Choose WEBSITE to drive from here.</p>
+              <div class="am-seg" role="group" aria-label="Control source">
+                <button type="button" class="dash-btn" id="am-src-rc" aria-pressed="true">REMOTE</button>
+                <button type="button" class="dash-btn" id="am-src-web" aria-pressed="false">WEBSITE</button>
+              </div>
+              <button type="button" class="dash-btn primary am-arm" id="am-arm" disabled>ARM WEBSITE</button>
+              <button type="button" class="estop" id="am-stop">STOP ALL</button>
+              <p class="form-hint">The remote is the master: if its signal is lost, everything stops and control goes back to REMOTE. If this page is hidden or the internet drops for about 1 s, the rover stops and stays stopped until you arm again.</p>
+            </article>
+            <article class="dash-card am-ops">
+              <header><h2>Operations</h2><span class="tag" id="am-mode-tag">Locked</span></header>
+              <div class="am-seg am-modes" role="group" aria-label="Operation mode">
+                <button type="button" class="dash-btn am-ctl" data-am-mode="1" aria-pressed="true">01 DRIVE</button>
+                <button type="button" class="dash-btn am-ctl" data-am-mode="2" aria-pressed="false">02 FARM</button>
+                <button type="button" class="dash-btn am-ctl" data-am-mode="3" aria-pressed="false">03 ARM</button>
+              </div>
+              <div class="am-view am-drive" data-am-view="1">
+                <div class="joystick" id="am-joy" aria-label="Drive joystick. Use W A S D or arrow keys." tabindex="0"><div class="joy-knob" id="am-knob"></div></div>
+                <div class="am-stack">
+                  <label class="slider">Drive throttle <output id="am-throttle-out">0%</output><input class="am-ctl" type="range" id="am-throttle" data-am="throttle" min="0" max="100" value="0"></label>
+                  <p class="am-move" id="am-move">STOPPED</p>
+                  <p class="form-hint">Raise the throttle, then drag the joystick or hold W A S D. With throttle at 0 the wheels never move.</p>
+                </div>
+              </div>
+              <div class="am-view" data-am-view="2" hidden>
+                <div class="am-two">
+                  <label class="slider">Drill lift (0 raised · 100 lowered) <output id="am-height-out">0%</output><input class="am-ctl" type="range" id="am-height" data-am="height" min="0" max="100" value="0"></label>
+                  <label class="slider">Drill motor (off until 60%) <output id="am-drill-out">0%</output><input class="am-ctl" type="range" id="am-drill" data-am="drill" min="0" max="100" value="0"></label>
+                </div>
+                <div class="am-seg" role="group" aria-label="Seed or water">
+                  <button type="button" class="dash-btn am-ctl" data-am-func="1" aria-pressed="true">IDLE</button>
+                  <button type="button" class="dash-btn am-ctl" data-am-func="2" aria-pressed="false">SEED</button>
+                  <button type="button" class="dash-btn am-ctl" data-am-func="3" aria-pressed="false">WATER</button>
+                </div>
+                <p class="form-hint">Seed: hold SEED for 0.5 s for one drop. Press IDLE before the next drop. WATER runs the pump while selected.</p>
+                <dl class="am-rows">
+                  <div><dt>Seed mechanism</dt><dd id="am-seed">REST</dd></div>
+                  <div><dt>Water pump</dt><dd id="am-water">OFF</dd></div>
+                  <div><dt>Drill motor speed</dt><dd id="am-ds">0%</dd></div>
+                </dl>
+              </div>
+              <div class="am-view" data-am-view="3" hidden>
+                <div class="am-three">
+                  <label class="slider">DOF 01 <output id="am-arm1-out">100°</output><input class="am-ctl" type="range" id="am-arm1" data-am="arm1" min="0" max="180" value="100"></label>
+                  <label class="slider">DOF 02 <output id="am-arm2-out">100°</output><input class="am-ctl" type="range" id="am-arm2" data-am="arm2" min="100" max="180" value="100"></label>
+                  <label class="slider">DOF 03 <output id="am-arm3-out">100°</output><input class="am-ctl" type="range" id="am-arm3" data-am="arm3" min="100" max="180" value="100"></label>
+                </div>
+                <p class="small" id="am-arm-now">Arm now: — / — / —</p>
+                <p class="form-hint">Servos move 1° every 20 ms and hold their position outside ARM mode.</p>
+              </div>
+            </article>
+          </div>
+        </section>
 
         <div class="dash-grid top">
           <article class="dash-card camera-card">
@@ -186,14 +250,14 @@
       <div class="wrap">
         <div class="heading-row">
           <div><p class="eyebrow"><span class="rule-mark"></span> First-time setup</p><h2>CONNECT THE<br>REAL ROBOT<span>.</span></h2></div>
-          <p>About 15 minutes, once. After this the robot reconnects by itself every time it powers on.</p>
+          <p>About 15 minutes, once. After this the robot rejoins the internet and the website by itself every time it powers on.</p>
         </div>
         <ol class="guide-steps">
-          <li><h3>Flash the firmware</h3><p>Open <code>firmware/AgroNova/AgroNova.ino</code> in Arduino IDE, install the libraries listed at the top, check the pin numbers in <code>config.h</code>, and upload to the ESP32.</p></li>
-          <li><h3>Give it internet, once</h3><p>Join the robot hotspot <b>agromonitor</b> (password <code>12345678</code>) and open <code>http://192.168.4.1</code>. Tap <b>Configure WiFi</b> and pick your router or a phone hotspot. The robot keeps its own hotspot on, and the panel there works even without internet.</p></li>
-          <li><h3>Open the robot's panel</h3><p>Open <code>http://agronova.local</code> on the same Wi-Fi, or <code>http://192.168.4.1</code> on the <b>agromonitor</b> hotspot. This panel controls everything directly, even without internet.</p></li>
-          <li><h3>Tap “Online dashboard link”</h3><p>The panel shows the Robot ID and key. Its link opens this page already paired. Bookmark it on your phone. Now it works from anywhere, even on mobile data.</p></li>
-          <li><h3>Connect the camera</h3><p>Run the camera bridge on a laptop on the robot's Wi-Fi (<code>tools/camera-bridge</code>). Paste its https address in the Camera box and press <b>Save on robot</b>. From then on the camera appears automatically.</p></li>
+          <li><h3>Upload the firmware</h3><p>Open <code>firmware/AgroMonitor/AgroMonitor.ino</code> (your robot's own code with the website link added) in Arduino IDE. Install <b>PubSubClient</b> and <b>ArduinoJson</b> from Library Manager, pick <b>ESP32 Dev Module</b> and upload. Pins and the RC logic are unchanged.</p></li>
+          <li><h3>Give it internet, once</h3><p>Join the robot hotspot <b>AgroMonitor</b> (password <code>12345678</code>) and open <code>http://192.168.4.1/wifi</code>. Type your router's or a second phone's hotspot name and password and press <b>Save and connect</b>. The AgroMonitor hotspot stays on.</p></li>
+          <li><h3>Open the website link</h3><p>When that page says <b>Online</b>, press <b>Copy link</b>. Switch your phone back to mobile data or your Wi-Fi and open the link. This page opens already paired. Bookmark it. It now works from anywhere.</p></li>
+          <li><h3>Drive from the website</h3><p>Turn the RC remote on. Choose <b>WEBSITE</b>, press <b>ARM WEBSITE</b>, then use DRIVE, FARM and ARM. The remote stays the master: switch it off and the rover stops.</p></li>
+          <li><h3>Connect the camera</h3><p>Run the camera bridge on a laptop on the same Wi-Fi as the camera (<code>tools/camera-bridge</code>). Paste its https address in the Camera box. From then on the camera appears automatically in this browser.</p></li>
         </ol>
         <p class="guide-more">Full guide with wiring and troubleshooting: <a class="text-link" href="https://github.com/Pranto-404/AgroNova/blob/main/docs/ROBOT-SETUP.md" target="_blank" rel="noopener">docs/ROBOT-SETUP.md <span aria-hidden="true">↗</span></a></p>
       </div>

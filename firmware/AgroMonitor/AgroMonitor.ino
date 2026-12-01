@@ -13,10 +13,21 @@
   Seed servo (GPIO 27): 0 -> 30 deg, wait 200 ms, back to 0, wait 200 ms.
   It fires together with the seed pulse in FARM mode.
 
+  Live website (added in v2.2, nothing above changed):
+    The AgroMonitor hotspot stays on at 192.168.4.1 exactly as before. Open
+    http://192.168.4.1/wifi once and give the robot an internet Wi-Fi (router or
+    a phone hotspot). The robot then ALSO joins that Wi-Fi and links to the live
+    website (Mission Control) through a free MQTT broker. The website gets the
+    same controls as the local page: control source, ARM WEBSITE, DRIVE / FARM /
+    ARM, STOP ALL. Every command from the internet is signed with this robot's
+    secret key, and all safety rules stay the same (RC is master, link loss stops).
+    Extra libraries: PubSubClient (Nick O'Leary) and ArduinoJson (Benoit Blanchon).
+
   Tasks:
     controlTask  core 1, prio 5, every 5 ms : read source, farm logic,
                                               arm servos, motors, relays, stepper
     webTask      core 0, prio 2             : DNS + WebServer
+    cloudTask    core 0, prio 1             : internet Wi-Fi + live website link
 
   LEDC channel plan (ESP32 pairs channels to timers: (ch/2)%4, group = ch/8)
     ch 0,1,2   arm servos   50 Hz 14 bit   (timers 0,1)
@@ -40,6 +51,19 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <DNSServer.h>
+#include <WiFiClientSecure.h>
+#include <Preferences.h>
+#include <PubSubClient.h>   // Library Manager: "PubSubClient" by Nick O'Leary
+#include <ArduinoJson.h>    // Library Manager: "ArduinoJson" by Benoit Blanchon (v7)
+#include <mbedtls/md.h>
+#include <time.h>
+
+// Live website (Mission Control). These are only defaults: change them on
+// http://192.168.4.1/wifi without uploading again.
+#define FW_VERSION            "AgroMonitor 2.2"
+#define DEFAULT_DASHBOARD_URL "https://agronova-rover.vercel.app/dashboard.html"
+#define DEFAULT_MQTT_HOST     "broker.hivemq.com"
+#define DEFAULT_MQTT_PORT     1883      // 8883 = TLS (HiveMQ Cloud)
 
 #if DEBUG_SERIAL
   #define DBG(...) Serial.printf(__VA_ARGS__)
@@ -90,6 +114,7 @@ const int ARM_DEG_HIGH[3] = {180, 180, 180};
 
 const uint32_t CONTROL_MS = 5;
 const uint32_t WEB_TIMEOUT_MS = 800;
+const uint32_t CLOUD_TIMEOUT_MS = 1200; // internet adds delay, so the live website gets a little longer
 const uint32_t SEED_CONFIRM_MS = 500;
 const uint32_t SEED_PULSE_MS = 1000;
 
@@ -380,12 +405,13 @@ DNSServer dnsServer;
 bool webArmed = false;
 ControlValues webCmd = SAFE;
 uint32_t lastWebMs = 0;
+uint32_t webTimeoutMs = WEB_TIMEOUT_MS;   // set when the website is armed (local page or live website)
 
 bool readWeb(uint32_t nowMs) {
   ControlValues &out = srcCmd;
   bool ok;
   portENTER_CRITICAL(&dataMux);
-  ok = webArmed && (uint32_t)(nowMs - lastWebMs) <= WEB_TIMEOUT_MS;
+  ok = webArmed && (uint32_t)(nowMs - lastWebMs) <= webTimeoutMs;
   if (webArmed && !ok) webArmed = false;   // heartbeat lost: stay stopped, no auto re-arm
   out = webCmd;
   portEXIT_CRITICAL(&dataMux);
@@ -404,7 +430,7 @@ const char DASH[] PROGMEM = R"AGROHTML(<!DOCTYPE html><html lang=en><head><meta 
 *{box-sizing:border-box}body{margin:0;color:var(--t);background:radial-gradient(ellipse 80% 42% at 70% -12%,#264a3b,transparent),#081719;font:14px Inter,"Segoe UI",Arial,sans-serif;min-height:100vh}
 button,input{font:inherit}button{cursor:pointer}:disabled{opacity:.45;cursor:not-allowed}
 .w{max-width:1200px;margin:auto;padding:20px 24px 36px}.l{color:var(--l)}small{color:var(--m);font-size:11px;line-height:1.5}
-.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--e)}
+.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--e)}
 .br{display:flex;gap:12px;align-items:center}.lg{width:44px;height:44px;display:grid;place-items:center;border:1px solid #536b42;border-radius:14px;background:#1c3329;color:var(--l)}
 .bt{display:block;font-size:22px;letter-spacing:-.8px}
 .ap{display:flex;gap:8px;align-items:center;border:1px solid var(--e);background:#0b2021;border-radius:99px;padding:9px 14px;font-size:12px;color:var(--m)}
@@ -435,7 +461,7 @@ input[type=range]{width:100%;accent-color:var(--l);margin:14px 0 6px}.rl{display
 .sf{background:#3f2d27;border:1px solid #805545;color:#f2be98;border-radius:12px;padding:11px 13px;font-size:11px;line-height:1.5;margin-top:14px}
 @media(max-width:860px){.lay,.dg,.fg,.ag{grid-template-columns:1fr}.sts{grid-template-columns:1fr 1fr}.w{padding:16px 14px 30px}}
 </style></head><body><div class=w>
-<header class=top><div class=br><div class=lg><svg width=24 height=24 viewBox="0 0 32 32" fill=none stroke=currentColor stroke-width=2.1><path d="M9 24c-3-9 4-16 17-17-1 13-9 20-17 17Z"/><path d="M5 28c4-7 11-13 19-18"/></svg></div><div><b class=bt>AgroMonitor<span class=l>.</span></b><small>ROVER COMMAND SYSTEM</small></div></div><div class=ap><i id=dot class="d x"></i><span id=nt>CHECKING</span></div></header>
+<header class=top><div class=br><div class=lg><svg width=24 height=24 viewBox="0 0 32 32" fill=none stroke=currentColor stroke-width=2.1><path d="M9 24c-3-9 4-16 17-17-1 13-9 20-17 17Z"/><path d="M5 28c4-7 11-13 19-18"/></svg></div><div><b class=bt>AgroMonitor<span class=l>.</span></b><small>ROVER COMMAND SYSTEM</small></div></div><div class=br><a class=ap href=/wifi style="text-decoration:none">&#127760; Internet / website</a><div class=ap><i id=dot class="d x"></i><span id=nt>CHECKING</span></div></div></header>
 <section class=hero><small class=l>FIELD OPERATIONS / CONTROL HUB</small><h1>Precision in <span class=l>every move.</span></h1><p>Navigate your rover, operate agricultural mechanisms, and articulate the robotic arm from one interface.</p></section>
 <section class=sts><div class=st><small>Command authority</small><b id=au class=l>CHECKING...</b></div><div class=st><small>Rover IP address</small><b id=lk>-</b></div><div class=st><small>Active operation</small><b id=md>-</b></div><div class=st><small>Connected clients</small><b id=cl>-</b></div></section>
 <div class=lay><main>
@@ -496,66 +522,45 @@ void sendStatus(int code) {
 
 void handleStatus() { sendStatus(200); }
 
-// Web page chooses the control source: src=0 remote, src=1 website
-void handleMode() {
-  if (!server.hasArg("src")) {
-    server.send(400, "text/plain", "bad frame");
-    return;
-  }
-  int src = (int)server.arg("src").toInt();
+// ---- Shared actions: the local page (/m /a /x /c) and the live website use the
+// ---- same functions, so both follow exactly the same safety rules.
+
+// Control source: src=0 remote, src=1 website. Returns an HTTP-style code.
+int applySrc(int src) {
   if (src == 1) {
-    if (!gRcAlive) {            // remote is the master: no remote signal, no website control
-      sendStatus(409);
-      return;
-    }
+    if (!gRcAlive) return 409;  // remote is the master: no remote signal, no website control
     webWantsWifi = true;
   } else {
     webWantsWifi = false;
   }
-  sendStatus(200);
+  return 200;
 }
 
-void handleArm() {
-  if (!gSrcWifi) {          // remote currently has authority: refuse to arm
-    sendStatus(409);
-    return;
-  }
+int doArm(uint32_t timeoutMs) {
+  if (!gSrcWifi) return 409;    // remote currently has authority: refuse to arm
   portENTER_CRITICAL(&dataMux);
   webCmd = SAFE;
   webArmed = true;
   lastWebMs = millis();
+  webTimeoutMs = timeoutMs;
   portEXIT_CRITICAL(&dataMux);
-  sendStatus(200);
+  return 200;
 }
 
-void handleStop() {
+void doStop() {
   portENTER_CRITICAL(&dataMux);
   webCmd = SAFE;
   webArmed = false;
   portEXIT_CRITICAL(&dataMux);
-  sendStatus(200);
 }
 
-void handleCtrl() {
+// v = mode, steer, drive, throttle, height, drill, func, arm1, arm2, arm3
+int doCtrl(const int v[10]) {
   bool armed;
   portENTER_CRITICAL(&dataMux);
   armed = webArmed;
   portEXIT_CRITICAL(&dataMux);
-  if (!armed || !gSrcWifi) {
-    sendStatus(409);
-    return;
-  }
-
-  static const char *keys[10] = {"mode", "steer", "drive", "throttle", "height",
-                                 "drill", "func", "arm1", "arm2", "arm3"};
-  int v[10];
-  for (int i = 0; i < 10; i++) {
-    if (!server.hasArg(keys[i])) {
-      server.send(400, "text/plain", "bad frame");
-      return;
-    }
-    v[i] = (int)server.arg(keys[i]).toInt();
-  }
+  if (!armed || !gSrcWifi) return 409;
 
   ControlValues c;
   c.mode        = constrain(v[0], 1, 3);
@@ -573,7 +578,39 @@ void handleCtrl() {
   webCmd = c;
   lastWebMs = millis();
   portEXIT_CRITICAL(&dataMux);
+  return 200;
+}
+
+// Web page chooses the control source: src=0 remote, src=1 website
+void handleMode() {
+  if (!server.hasArg("src")) {
+    server.send(400, "text/plain", "bad frame");
+    return;
+  }
+  sendStatus(applySrc((int)server.arg("src").toInt()));
+}
+
+void handleArm() {
+  sendStatus(doArm(WEB_TIMEOUT_MS));
+}
+
+void handleStop() {
+  doStop();
   sendStatus(200);
+}
+
+void handleCtrl() {
+  static const char *keys[10] = {"mode", "steer", "drive", "throttle", "height",
+                                 "drill", "func", "arm1", "arm2", "arm3"};
+  int v[10];
+  for (int i = 0; i < 10; i++) {
+    if (!server.hasArg(keys[i])) {
+      server.send(400, "text/plain", "bad frame");
+      return;
+    }
+    v[i] = (int)server.arg(keys[i]).toInt();
+  }
+  sendStatus(doCtrl(v));
 }
 
 void handleRoot() {
@@ -600,6 +637,439 @@ void webTask(void *arg) {
           AP_SSID, WiFi.softAPIP().toString().c_str(), n);
     }
     vTaskDelay(pdMS_TO_TICKS(2));
+  }
+}
+
+// ======================= INTERNET + LIVE WEBSITE =======================
+// The hotspot above never changes. If an internet Wi-Fi is saved on
+// http://192.168.4.1/wifi the robot also joins it (AP + STA) and links to the
+// live website through MQTT. Note: while joined, the hotspot moves to the same
+// radio channel as that Wi-Fi, so phones on the hotspot may reconnect once.
+
+struct NetCfg {
+  String ssid, pass;           // internet Wi-Fi
+  String id, key;              // robot ID and secret key for the live website
+  String host, user, mpass;    // MQTT broker
+  uint16_t port;
+  String dash;                 // website address used for the pairing link
+};
+
+NetCfg cfg;                            // shared: always lock cfgLock to touch it
+SemaphoreHandle_t cfgLock = nullptr;
+volatile bool netReload = true;        // cloudTask (re)applies cfg when set
+volatile bool gCloud = false;          // true while linked to the live website
+volatile uint32_t gPublishAt = 0;      // ask cloudTask to send status soon
+
+String randomHex(size_t bytes) {
+  String out;
+  char part[3];
+  for (size_t i = 0; i < bytes; i++) {
+    snprintf(part, sizeof(part), "%02x", (unsigned)(esp_random() & 0xff));
+    out += part;
+  }
+  return out;
+}
+
+void loadCfg() {
+  Preferences p;
+  p.begin("agromon", false);
+  NetCfg c;
+  c.ssid = p.getString("ssid", "");
+  c.pass = p.getString("pass", "");
+  c.id = p.getString("id", "");
+  c.key = p.getString("key", "");
+  if (c.id.length() < 6 || c.key.length() != 32) {
+    c.id = "am" + randomHex(3);        // e.g. am7f3a9c
+    c.key = randomHex(16);             // 32 hex characters
+    p.putString("id", c.id);
+    p.putString("key", c.key);
+  }
+  c.host = p.getString("host", DEFAULT_MQTT_HOST);
+  c.port = p.getUShort("port", DEFAULT_MQTT_PORT);
+  c.user = p.getString("user", "");
+  c.mpass = p.getString("mpass", "");
+  c.dash = p.getString("dash", DEFAULT_DASHBOARD_URL);
+  p.end();
+  xSemaphoreTake(cfgLock, portMAX_DELAY);
+  cfg = c;
+  xSemaphoreGive(cfgLock);
+}
+
+NetCfg copyCfg() {
+  xSemaphoreTake(cfgLock, portMAX_DELAY);
+  NetCfg c = cfg;
+  xSemaphoreGive(cfgLock);
+  return c;
+}
+
+String urlEncode(const String &in) {
+  String out;
+  char part[4];
+  for (size_t i = 0; i < in.length(); i++) {
+    char ch = in[i];
+    if (isalnum((unsigned char)ch) || ch == '-' || ch == '.' || ch == '_') out += ch;
+    else { snprintf(part, sizeof(part), "%%%02X", (unsigned char)ch); out += part; }
+  }
+  return out;
+}
+
+String pairingLink(const NetCfg &c) {
+  String link = c.dash + "#pair=" + c.id + "." + c.key;
+  if (c.host != DEFAULT_MQTT_HOST) {
+    // Browsers need the broker's WebSocket address (HiveMQ Cloud: wss://<host>:8884/mqtt)
+    link += "&broker=" + urlEncode("wss://" + c.host + ":8884/mqtt");
+  }
+  return link;
+}
+
+// ---- /wifi page (served by the robot on the hotspot) ----
+const char WIFI_PAGE[] PROGMEM = R"AGROHTML(<!DOCTYPE html><html lang=en><head><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AgroMonitor internet</title><style>
+:root{--e:#294044;--t:#eff6ed;--m:#94a9a5;--l:#cdf578;--r:#ff8b83}*{box-sizing:border-box}
+body{margin:0;color:var(--t);background:#081719;font:14px Inter,"Segoe UI",Arial,sans-serif}.w{max-width:640px;margin:auto;padding:18px 16px 40px}
+a{color:var(--l)}h1{font-size:26px;margin:6px 0 4px}p,small{color:var(--m);line-height:1.5}small{font-size:12px}
+.p{border:1px solid var(--e);border-radius:18px;background:#10262a;padding:16px;margin:14px 0}.p h2{font-size:16px;margin:0 0 8px}
+.row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #23393c;padding:9px 0}.row:first-of-type{border:0}.row b{text-align:right;word-break:break-all}
+label{display:block;margin:10px 0 4px;color:var(--m);font-size:12px}input{width:100%;padding:12px;border-radius:12px;border:1px solid #375046;background:#0b1c20;color:var(--t);font:inherit}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 16px;background:var(--l);color:#10221a;margin-top:12px;cursor:pointer}button.g{background:#1d3532;color:var(--t);border:1px solid #375046}button.r{background:#4d2b2b;color:#ffb7a8;border:1px solid #8d4c4c}
+.k{font-family:ui-monospace,Consolas,monospace;background:#0b1c20;border:1px solid #375046;border-radius:12px;padding:10px;word-break:break-all;font-size:12px;margin-top:6px}
+.on{color:var(--l)}.off{color:var(--r)}#msg{min-height:20px;color:var(--l);font-weight:700}details summary{cursor:pointer;color:var(--m);margin-top:10px}
+</style></head><body><div class=w>
+<a href=/>&larr; Back to control panel</a>
+<h1>Internet &amp; live website</h1>
+<p>Keep using this hotspot as before. To control the robot from the live website too, give the robot an internet Wi-Fi below (a router, or a second phone's hotspot).</p>
+<section class=p><h2>Status</h2>
+<div class=row><span>Internet Wi-Fi</span><b id=st>-</b></div>
+<div class=row><span>Live website link</span><b id=cl>-</b></div>
+<div class=row><span>Robot ID</span><b id=id>-</b></div>
+</section>
+<form class=p id=f><h2>1. Internet Wi-Fi</h2>
+<label for=ssid>Wi-Fi name</label><input id=ssid name=ssid list=nets autocomplete=off required maxlength=32>
+<datalist id=nets></datalist>
+<label for=pass>Password</label><input id=pass name=pass type=password maxlength=64 placeholder="leave empty to keep the saved one">
+<details><summary>Advanced: own MQTT broker or website</summary>
+<label for=host>MQTT broker</label><input id=host name=host maxlength=64>
+<label for=port>Port (1883, or 8883 for TLS)</label><input id=port name=port inputmode=numeric maxlength=5>
+<label for=user>Username (optional)</label><input id=user name=user maxlength=48 autocomplete=off>
+<label for=mpass>Password (optional)</label><input id=mpass name=mpass type=password maxlength=64 placeholder="leave empty to keep the saved one">
+<label for=dash>Website address</label><input id=dash name=dash maxlength=120>
+</details>
+<button>Save and connect</button> <button type=button class=g id=scan>Find Wi-Fi networks</button>
+<p id=msg></p></form>
+<section class=p><h2>2. Open the live website</h2>
+<p>When the status above says <b class=on>Online</b>, copy this link, switch your phone back to internet (mobile data or your Wi-Fi) and open it. It pairs the website with this robot. Bookmark it.</p>
+<div class=k id=lk>-</div><button type=button id=cp>Copy link</button>
+<p>Or type these on the website (Online tab):</p><div class=k>ID: <b id=id2>-</b><br>Key: <b id=ky>-</b></div>
+</section>
+<section class=p><h2>Reset</h2><small>Forget the internet Wi-Fi (the hotspot stays on), or make a new key so old links stop working.</small><br>
+<button type=button class=r id=fg>Forget internet Wi-Fi</button> <button type=button class=g id=nk>Make a new robot key</button></section>
+</div><script>
+const $=i=>document.getElementById(i);let filled=0;
+const post=(u,d)=>fetch(u,{method:'POST',body:new URLSearchParams(d||{})}).then(r=>r.text());
+function load(){fetch('/i',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+$('st').innerHTML=j.sta?'<span class=on>Connected to '+esc(j.ssid)+'</span> ('+j.rssi+' dBm)':(j.ssid?'<span class=off>Trying '+esc(j.ssid)+'...</span>':'<span class=off>Not set</span>');
+$('cl').innerHTML=j.cloud?'<span class=on>Online</span>':'<span class=off>Offline</span>';
+$('id').textContent=$('id2').textContent=j.id;$('ky').textContent=j.key;$('lk').textContent=j.link;
+if(!filled){filled=1;$('ssid').value=j.ssid;$('host').value=j.host;$('port').value=j.port;$('user').value=j.user;$('dash').value=j.dash}}).catch(()=>{})}
+function esc(t){const d=document.createElement('i');d.textContent=t;return d.innerHTML}
+$('f').onsubmit=e=>{e.preventDefault();$('msg').textContent='Saving...';post('/wifi/save',Object.fromEntries(new FormData($('f')))).then(t=>{$('msg').textContent=t;$('pass').value='';$('mpass').value=''}).catch(()=>$('msg').textContent='Saved. If this page stops, rejoin the AgroMonitor hotspot.')};
+$('scan').onclick=()=>{$('msg').textContent='Searching (about 3 s)...';fetch('/wifi/scan').then(r=>r.json()).then(l=>{$('nets').innerHTML='';l.forEach(n=>{const o=document.createElement('option');o.value=n;$('nets').append(o)});$('msg').textContent=l.length+' networks found. Tap the Wi-Fi name box to pick one.'}).catch(()=>$('msg').textContent='Search failed, type the name instead.')};
+$('cp').onclick=()=>{const t=$('lk').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('cp').textContent='Copied!').catch(()=>{const r=document.createRange();r.selectNode($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent='Selected: press Copy'})};
+$('fg').onclick=()=>{if(confirm('Forget the internet Wi-Fi?'))post('/wifi/forget').then(t=>{$('msg').textContent=t;filled=0;load()})};
+$('nk').onclick=()=>{if(confirm('Make a new key? Old website links will stop working.'))post('/wifi/newkey').then(t=>{$('msg').textContent=t;load()})};
+load();setInterval(load,2000);
+</script></body></html>)AGROHTML";
+
+void handleWifiPage() {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send_P(200, "text/html", WIFI_PAGE);
+}
+
+void handleInfo() {
+  NetCfg c = copyCfg();
+  bool sta = WiFi.status() == WL_CONNECTED;
+  JsonDocument doc;
+  doc["fw"] = FW_VERSION;
+  doc["id"] = c.id;
+  doc["key"] = c.key;
+  doc["link"] = pairingLink(c);
+  doc["ssid"] = c.ssid;
+  doc["sta"] = sta;
+  doc["rssi"] = sta ? WiFi.RSSI() : 0;
+  doc["staIp"] = sta ? WiFi.localIP().toString() : String("");
+  doc["cloud"] = (bool)gCloud;
+  doc["host"] = c.host;
+  doc["port"] = c.port;
+  doc["user"] = c.user;
+  doc["dash"] = c.dash;
+  String out;
+  serializeJson(doc, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+}
+
+void handleScan() {
+  int n = WiFi.scanNetworks();          // about 2-3 s; the hotspot keeps running
+  JsonDocument doc;
+  JsonArray list = doc.to<JsonArray>();
+  for (int i = 0; i < n && list.size() < 20; i++) {
+    String name = WiFi.SSID(i);
+    if (!name.length()) continue;
+    bool dup = false;
+    for (JsonVariant v : list) if (name == v.as<const char *>()) dup = true;
+    if (!dup) list.add(name);
+  }
+  WiFi.scanDelete();
+  String out;
+  serializeJson(doc, out);
+  server.send(200, "application/json", out);
+}
+
+void handleWifiSave() {
+  String ssid = server.arg("ssid");
+  ssid.trim();
+  if (!ssid.length() || ssid.length() > 32) {
+    server.send(400, "text/plain", "Type the Wi-Fi name.");
+    return;
+  }
+  Preferences p;
+  p.begin("agromon", false);
+  // Empty password = keep the saved one (only for the same Wi-Fi name)
+  if (server.arg("pass").length() || ssid != p.getString("ssid", "")) p.putString("pass", server.arg("pass"));
+  p.putString("ssid", ssid);
+  if (server.hasArg("host") && server.arg("host").length()) {
+    String host = server.arg("host");
+    host.trim();
+    p.putString("host", host);
+    uint16_t port = (uint16_t)server.arg("port").toInt();
+    p.putUShort("port", port ? port : DEFAULT_MQTT_PORT);
+    p.putString("user", server.arg("user"));
+    if (server.arg("mpass").length()) p.putString("mpass", server.arg("mpass"));
+  }
+  if (server.arg("dash").startsWith("http")) p.putString("dash", server.arg("dash"));
+  p.end();
+  loadCfg();
+  netReload = true;
+  server.send(200, "text/plain", "Saved. Joining " + ssid + " now. Watch the status above (10-20 s). The hotspot may drop for a moment: rejoin AgroMonitor if it does.");
+}
+
+void handleWifiForget() {
+  Preferences p;
+  p.begin("agromon", false);
+  p.remove("ssid");
+  p.remove("pass");
+  p.end();
+  loadCfg();
+  netReload = true;
+  server.send(200, "text/plain", "Internet Wi-Fi forgotten. The hotspot stays on.");
+}
+
+void handleNewKey() {
+  Preferences p;
+  p.begin("agromon", false);
+  p.putString("key", randomHex(16));
+  p.end();
+  loadCfg();
+  netReload = true;
+  server.send(200, "text/plain", "New key made. Open the new link on your phone to pair again.");
+}
+
+// ---- live website link (MQTT). Everything below runs in cloudTask only. ----
+WiFiClient plainClient;
+WiFiClientSecure tlsClient;
+PubSubClient mqtt;
+NetCfg net;                             // cloudTask's own copy of cfg
+String tState, tStatus, tCmd, tAck;
+uint64_t lastSeq = 0;
+
+bool hmacValid(const char *payload, size_t len, const char *sig) {
+  if (!sig || strlen(sig) != 64) return false;
+  uint8_t mac[32];
+  const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  if (mbedtls_md_hmac(info, (const uint8_t *)net.key.c_str(), net.key.length(),
+                      (const uint8_t *)payload, len, mac) != 0) return false;
+  uint8_t diff = 0;
+  char part[3];
+  for (int i = 0; i < 32; i++) {
+    snprintf(part, sizeof(part), "%02x", mac[i]);
+    diff |= (part[0] ^ tolower(sig[i * 2])) | (part[1] ^ tolower(sig[i * 2 + 1]));
+  }
+  return diff == 0;
+}
+
+String cloudState() {
+  Status s;
+  bool armed;
+  portENTER_CRITICAL(&dataMux);
+  s = gStatus;
+  armed = webArmed;
+  portEXIT_CRITICAL(&dataMux);
+  JsonDocument doc;
+  doc["kind"] = "agromonitor";
+  doc["id"] = net.id;
+  doc["fw"] = FW_VERSION;
+  doc["ar"] = armed ? 1 : 0;
+  doc["sw"] = gSrcWifi ? 1 : 0;
+  doc["rc"] = gRcAlive ? 1 : 0;
+  doc["on"] = s.active ? 1 : 0;
+  doc["m"] = s.mode;
+  doc["sd"] = s.seed ? 1 : 0;
+  doc["w"] = s.water ? 1 : 0;
+  doc["ds"] = s.drillSpeed;
+  doc["cl"] = (int)WiFi.softAPgetStationNum();
+  JsonArray a = doc["a"].to<JsonArray>();
+  for (int i = 0; i < 3; i++) a.add(s.arm[i]);
+  doc["ip"] = WiFi.localIP().toString();
+  doc["host"] = "192.168.4.1";
+  doc["ssid"] = net.ssid;
+  doc["rssi"] = WiFi.RSSI();
+  doc["up"] = millis() / 1000;
+  String out;
+  serializeJson(doc, out);
+  return out;
+}
+
+// Runs one command from the live website. Returns an error text, or nullptr.
+const char *runCloudCommand(JsonDocument &cmd) {
+  const char *c = cmd["c"] | "";
+  if (!strcmp(c, "ping")) return nullptr;
+  if (!strcmp(c, "amStop") || !strcmp(c, "stop") || !strcmp(c, "estop")) { doStop(); return nullptr; }
+  if (!strcmp(c, "amSrc")) {
+    return applySrc(cmd["src"] | 0) == 200 ? nullptr : "Turn on the RC remote first (the remote is the master)";
+  }
+  if (!strcmp(c, "amArm")) {
+    return doArm(CLOUD_TIMEOUT_MS) == 200 ? nullptr : "Choose WEBSITE as control source first";
+  }
+  if (!strcmp(c, "amCtrl")) {
+    JsonArray v = cmd["v"];
+    if (v.isNull() || v.size() != 10) return "Bad control frame";
+    int vals[10];
+    for (int i = 0; i < 10; i++) vals[i] = v[i] | 0;
+    return doCtrl(vals) == 200 ? nullptr : "Website is not armed";
+  }
+  return "This robot does not know that command";
+}
+
+void onMqtt(char *topic, uint8_t *payload, unsigned int length) {
+  if (tCmd != topic) return;
+  JsonDocument outer, cmd, ack;
+  const char *error = nullptr;
+  if (deserializeJson(outer, (const char *)payload, length)) {
+    error = "Bad JSON";
+  } else {
+    const char *p = outer["p"] | "";
+    if (!hmacValid(p, strlen(p), outer["s"] | "")) error = "Wrong robot key";
+    else if (deserializeJson(cmd, p)) error = "Bad command";
+    else {
+      uint64_t seq = cmd["seq"] | (uint64_t)0;
+      time_t now = time(nullptr);
+      if (seq <= lastSeq) error = "Old command ignored";
+      else if (now > 1700000000 && llabs((long long)(seq / 1000) - (long long)now) > 120) error = "Clock mismatch: check the phone's time";
+      else {
+        lastSeq = seq;
+        ack["id"] = cmd["id"] | "";
+        ack["c"] = cmd["c"] | "";
+        error = runCloudCommand(cmd);
+        gPublishAt = millis() + 30;     // let controlTask apply it, then report back
+      }
+    }
+  }
+  // Fast control frames are only acknowledged when something is wrong
+  if (!error && !strcmp(cmd["c"] | "", "amCtrl")) return;
+  ack["ok"] = error == nullptr;
+  ack["msg"] = error ? error : "OK";
+  String out;
+  serializeJson(ack, out);
+  mqtt.publish(tAck.c_str(), out.c_str());
+}
+
+void cloudTask(void *arg) {
+  (void)arg;
+  uint32_t staTryMs = 0, mqttTryMs = 0, pubMs = 0;
+  bool clockSet = false, staWas = false;
+  mqtt.setCallback(onMqtt);
+  mqtt.setBufferSize(1024);
+  mqtt.setKeepAlive(20);
+  mqtt.setSocketTimeout(5);
+  for (;;) {
+    uint32_t now = millis();
+    if (netReload) {
+      netReload = false;
+      if (mqtt.connected()) mqtt.disconnect();
+      gCloud = false;
+      net = copyCfg();
+      tState = "agronova/" + net.id + "/state";
+      tStatus = "agronova/" + net.id + "/status";
+      tCmd = "agronova/" + net.id + "/cmd";
+      tAck = "agronova/" + net.id + "/ack";
+      WiFi.disconnect(false, true);
+      staTryMs = now - 3600000UL;        // try to join right away
+      mqttTryMs = 0;
+    }
+
+    bool sta = WiFi.status() == WL_CONNECTED;
+    if (sta != staWas) {
+      staWas = sta;
+      if (sta) DBG("[Internet] joined %s | IP %s | hotspot still at %s\n", net.ssid.c_str(),
+                   WiFi.localIP().toString().c_str(), WiFi.softAPIP().toString().c_str());
+      else DBG("[Internet] not connected\n");
+    }
+
+    // Join the internet Wi-Fi. Each try makes the radio search all channels, which
+    // briefly disturbs the hotspot, so retry less often while someone uses it.
+    uint32_t retry = WiFi.softAPgetStationNum() ? 120000UL : 20000UL;
+    if (!sta && net.ssid.length() && (uint32_t)(now - staTryMs) >= retry) {
+      staTryMs = now;
+      DBG("[Internet] joining %s...\n", net.ssid.c_str());
+      WiFi.begin(net.ssid.c_str(), net.pass.c_str());
+    }
+
+    if (sta && !clockSet) {
+      configTime(0, 0, "pool.ntp.org", "time.google.com");
+      clockSet = true;
+    }
+
+    if (sta && !mqtt.connected() && (uint32_t)(now - mqttTryMs) >= 5000) {
+      mqttTryMs = now;
+      if (net.port == 8883) {
+        tlsClient.setInsecure();         // encrypted; commands are still checked with the robot key
+        mqtt.setClient(tlsClient);
+      } else {
+        mqtt.setClient(plainClient);
+      }
+      mqtt.setServer(net.host.c_str(), net.port);
+      String clientId = "agromonitor-" + net.id + "-" + randomHex(2);
+      bool ok = net.user.length()
+        ? mqtt.connect(clientId.c_str(), net.user.c_str(), net.mpass.c_str(), tStatus.c_str(), 0, true, "{\"online\":false}")
+        : mqtt.connect(clientId.c_str(), tStatus.c_str(), 0, true, "{\"online\":false}");
+      if (ok) {
+        mqtt.publish(tStatus.c_str(), "{\"online\":true}", true);
+        mqtt.subscribe(tCmd.c_str());
+        DBG("[Website] linked via %s:%u | robot ID %s\n", net.host.c_str(), net.port, net.id.c_str());
+        pubMs = 0;
+      } else {
+        DBG("[Website] broker connect failed, state %d\n", mqtt.state());
+      }
+    }
+
+    if (mqtt.connected()) {
+      gCloud = true;
+      mqtt.loop();
+      bool armed;
+      portENTER_CRITICAL(&dataMux);
+      armed = webArmed;
+      portEXIT_CRITICAL(&dataMux);
+      uint32_t every = armed ? 300 : 1000;     // faster updates while the website drives
+      uint32_t at = gPublishAt;
+      if ((uint32_t)(now - pubMs) >= every || (at && (int32_t)(now - at) >= 0)) {
+        pubMs = now;
+        gPublishAt = 0;
+        String state = cloudState();
+        mqtt.publish(tState.c_str(), state.c_str());
+      }
+    } else {
+      gCloud = false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(10));
   }
 }
 
@@ -847,8 +1317,15 @@ void setup() {
     attachInterruptArg(RX_PINS[i], rxIsr, (void *)(uintptr_t)i, CHANGE);
   }
 
-  // WiFi AP is always on; it only gets control when WEBSITE is chosen on the page
-  WiFi.mode(WIFI_AP);
+  // Settings for the internet Wi-Fi and the live website (saved on /wifi)
+  cfgLock = xSemaphoreCreateMutex();
+  loadCfg();
+
+  // WiFi AP is always on; it only gets control when WEBSITE is chosen on the page.
+  // AP + STA: the robot can also join an internet Wi-Fi for the live website.
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.setAutoReconnect(false);   // cloudTask retries gently so the hotspot stays steady
   WiFi.setSleep(false);
   WiFi.softAPConfig(AP_IP, AP_GATEWAY, AP_SUBNET);
   WiFi.softAP(AP_SSID, AP_PASSWORD, 6, 0, 4);
@@ -860,14 +1337,26 @@ void setup() {
   server.on("/a", HTTP_POST, handleArm);
   server.on("/x", HTTP_POST, handleStop);
   server.on("/c", HTTP_POST, handleCtrl);
+  server.on("/wifi", HTTP_GET, handleWifiPage);
+  server.on("/i", HTTP_GET, handleInfo);
+  server.on("/wifi/scan", HTTP_GET, handleScan);
+  server.on("/wifi/save", HTTP_POST, handleWifiSave);
+  server.on("/wifi/forget", HTTP_POST, handleWifiForget);
+  server.on("/wifi/newkey", HTTP_POST, handleNewKey);
   server.onNotFound(handleNotFound);
   server.begin();
 
   DBG("\n[WiFi] AP started | SSID %s | password %s | open http://%s/\n",
       AP_SSID, AP_PASSWORD, WiFi.softAPIP().toString().c_str());
+  {
+    NetCfg c = copyCfg();
+    DBG("[Website] robot ID %s | internet Wi-Fi: %s | setup page http://%s/wifi\n",
+        c.id.c_str(), c.ssid.length() ? c.ssid.c_str() : "(not set)", WiFi.softAPIP().toString().c_str());
+  }
 
   xTaskCreatePinnedToCore(webTask, "web", 8192, NULL, 2, NULL, 0);
   xTaskCreatePinnedToCore(controlTask, "ctrl", 6144, NULL, 5, NULL, 1);
+  xTaskCreatePinnedToCore(cloudTask, "cloud", 12288, NULL, 1, NULL, 0);
 
   // Arduino loopTask is not needed any more: free its stack
   vTaskDelete(NULL);

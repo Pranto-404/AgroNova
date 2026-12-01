@@ -20,6 +20,44 @@ When this is done, you turn the robot on and everything connects by itself: sens
 
 ---
 
+## 0. Your current robot: AgroMonitor (start here)
+
+Your robot runs **AgroMonitor v2.1** (RC remote + its own `AgroMonitor` hotspot). `firmware/AgroMonitor/AgroMonitor.ino` is that exact code with the website link added. **No pin, RC calibration or safety rule was changed.** The original is commit `69e46ca` if you ever want to compare.
+
+What was added (version 2.2):
+
+- The `AgroMonitor` hotspot at `192.168.4.1` and its control page work exactly as before.
+- A new page, `http://192.168.4.1/wifi`, where you give the robot an internet Wi-Fi (a router or a second phone's hotspot). The robot then **also** joins that Wi-Fi. The hotspot stays on.
+- Once online, the robot links to the live website through the free HiveMQ broker and shows **Online** on that page, with a website link to copy.
+- Mission Control recognises the robot and shows its own console: Control source (REMOTE / WEBSITE), ARM WEBSITE, DRIVE (joystick + throttle), FARM (drill lift, drill motor, seed / water), ARM (DOF 1-3) and STOP ALL.
+- Every command from the internet is signed with the robot's secret key, so nobody else on the public broker can drive it.
+- Same safety rules as the hotspot page: the RC remote is the master; every source switch disarms the website; if control frames stop for 1.2 s (0.8 s on the hotspot page) the rover stops and stays stopped until you press ARM again.
+
+### Upload (once)
+
+1. Arduino IDE → **Tools → Board → esp32 → ESP32 Dev Module** (board package "esp32" by Espressif, version 3.x).
+2. **Tools → Manage Libraries**: install **PubSubClient** (Nick O'Leary) and **ArduinoJson** (Benoit Blanchon, version 7).
+3. Open `firmware/AgroMonitor/AgroMonitor.ino` and press **Upload**.
+4. Serial Monitor (115200) prints the robot ID and `setup page http://192.168.4.1/wifi`.
+
+### Connect it to the website (once)
+
+1. Phone: join Wi-Fi **AgroMonitor**, password `12345678`.
+2. Open `http://192.168.4.1/wifi`. Press **Find Wi-Fi networks**, pick your router or the other phone's hotspot, type the password, press **Save and connect**.
+3. Wait 10-20 s until **Internet Wi-Fi: Connected** and **Live website link: Online**. (The hotspot may drop for a moment while the robot joins, because both now share one radio channel. Just rejoin AgroMonitor.)
+4. Press **Copy link**. Switch the phone back to mobile data or normal Wi-Fi and open the link. Mission Control opens already paired. Bookmark it.
+5. Turn on the RC remote. On the website choose **WEBSITE**, press **ARM WEBSITE**, then use DRIVE / FARM / ARM.
+
+From then on the robot rejoins that Wi-Fi and the website by itself every time it powers on. Use **Forget internet Wi-Fi** or **Make a new robot key** on the `/wifi` page to change it.
+
+### Why not just "type the IP"?
+
+Your phone cannot be on the AgroMonitor hotspot and on the internet at the same time, and an `https://` website is not allowed to talk to `http://192.168.4.1`. So the robot itself goes online (step 2) and meets the website at the cloud broker. The **Robot IP** tab on Mission Control still opens the hotspot page when you are next to the robot without internet.
+
+Sections 1-9 below describe the separate full-sensor firmware in `firmware/AgroNova` (soil sensor, DHT, ultrasonic, LCD). You do not need them for AgroMonitor.
+
+---
+
 ## 1. What you need
 
 | Part | Notes |
@@ -141,7 +179,14 @@ The robot also serves `/telemetry` in the flat format used by the older AI Calli
 
 ---
 
-## বাংলায় সংক্ষেপে
+## বাংলায় সংক্ষেপে (AgroMonitor, আপনার এখনকার রোবট)
+
+1. **আপলোড:** Arduino IDE-তে Library Manager থেকে **PubSubClient** আর **ArduinoJson** ইনস্টল করুন। তারপর `firmware/AgroMonitor/AgroMonitor.ino` আপলোড করুন (Board: ESP32 Dev Module)। আপনার পিন, রিমোট আর সেফটি লজিক একই আছে।
+2. **রোবটকে ইন্টারনেট দিন (একবারই):** ফোনে **AgroMonitor** Wi-Fi-তে (পাসওয়ার্ড `12345678`) কানেক্ট করে `http://192.168.4.1/wifi` খুলুন। বাসার রাউটার বা আরেকটা ফোনের হটস্পটের নাম আর পাসওয়ার্ড দিয়ে **Save and connect** চাপুন। AgroMonitor হটস্পট চালুই থাকবে।
+3. **লিংক কপি করুন:** একই পেজে **Online** লেখা আসলে **Copy link** চাপুন। এরপর ফোন আবার মোবাইল ডাটা বা নিজের Wi-Fi-তে নিয়ে লিংকটা খুলুন। Mission Control রোবটের সাথে নিজে থেকেই জোড়া লাগবে। বুকমার্ক করে রাখুন।
+4. **চালান:** RC রিমোট চালু করুন। ওয়েবসাইটে **WEBSITE** বেছে **ARM WEBSITE** চাপুন, তারপর DRIVE / FARM / ARM ব্যবহার করুন। রিমোট বন্ধ করলে বা ইন্টারনেট ১ সেকেন্ডের বেশি চলে গেলে রোবট থেমে যাবে।
+
+## বাংলায় সংক্ষেপে (AgroNova সেন্সর ফার্মওয়্যার)
 
 1. **ফার্মওয়্যার আপলোড:** Arduino IDE দিয়ে `firmware/AgroNova/AgroNova.ino` ESP32-এ আপলোড করুন। পিন আলাদা হলে `config.h` ঠিক করে নিন।
 2. **Wi-Fi সেটআপ:** রোবট সবসময় নিজের হটস্পট **agromonitor** চালু রাখে (পাসওয়ার্ড `12345678`)। ফোনে এটাতে কানেক্ট করে `http://192.168.4.1` খুলুন। ইন্টারনেট ছাড়াই **Robot control panel** থেকে সব চালানো যাবে। ওয়েবসাইটের জন্য রোবটের ইন্টারনেট লাগবে। তাই একই পেজে **Configure WiFi** চেপে রাউটার বা আরেকটা ফোনের হটস্পট সিলেক্ট করে পাসওয়ার্ড দিন। এটা একবারই করতে হবে।
