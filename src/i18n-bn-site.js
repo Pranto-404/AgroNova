@@ -25,6 +25,7 @@ export default {
   "optional": "ঐচ্ছিক",
 
   // Home
+  "Soil Test": "মাটি পরীক্ষা",
   "Soil testing sensor": "মাটি পরীক্ষার সেন্সর",
   "Read the soil.": "মাটি পড়ুন।",
   "Live.": "লাইভ।",
