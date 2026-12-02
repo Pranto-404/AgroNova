@@ -3,7 +3,7 @@
 .pd-ov { position: absolute; inset: 0; pointer-events: none; border-radius: 12px; }
 .pd-cloud { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--line); }
 .pd-ann { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); margin: 8px 0 4px; }
-.pd-ppl { margin: 8px 0; font-weight: 600; color: #8fb8ff; }
+.pd-ppl { margin: 8px 0; font-weight: 600; color: var(--c-8fb8ff); }
 .pd-ppl:empty { display: none; }
 .pd-cloud .pd-list small { display: block; opacity: .75; }
 .pd-btn[aria-pressed="true"] { border-color: var(--green); color: var(--green); }

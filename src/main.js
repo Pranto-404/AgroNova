@@ -1,12 +1,14 @@
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
+import "./site-controls.js";
 import "./style.css";
 import "./lab.css";
 import "./engineering.css";
 import "./lab.js";
 import "./engineering.js";
 import "./theme.css";
+import "./motion.js";
 
 const modules = {
   drive: "The four-wheel metal chassis carries the electronics, camera and tool mounts.",
@@ -104,7 +106,7 @@ for (const button of viewButtons) {
 async function loadRover() {
   try {
     const { initRover } = await import("./rover.js");
-    rover = initRover(modelElement, { onProject: projectPin });
+    rover = initRover(modelElement, { showcase: true, onProject: projectPin });
   } catch (error) {
     console.info("AgroNova 3D preview unavailable", error.message);
   }

@@ -1,0 +1,59 @@
+/* Header controls, theme switch and shared button motion (every page). */
+html .site-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+html .sc-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid var(--c-ffffff1f, #ffffff1f); border-radius: 999px; background: transparent; color: var(--text); font: 600 12px/1 var(--mono, monospace); letter-spacing: .04em; cursor: pointer; }
+html .sc-btn .ic { width: 16px; height: 16px; }
+html .sc-theme { width: 34px; justify-content: center; padding: 0; }
+html .sc-opt { opacity: .45; transition: opacity .2s; }
+html .sc-opt.is-on { opacity: 1; color: var(--green); }
+html .sc-btn:hover { border-color: var(--green); }
+html .sc-theme .ic { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+html .sc-theme:hover .ic { transform: rotate(40deg); }
+@media (max-width: 760px) {
+  html .site-controls { order: 2; }
+  html .sc-btn { height: 30px; }
+  html .sc-theme { width: 30px; }
+}
+html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+  transition: background-color .4s ease, color .4s ease, border-color .4s ease, fill .4s ease !important;
+}
+
+/* Every button: lift on hover, press on click, a light sweep, arrows nudge. */
+html body :is(.button, .dash-btn, .pd-btn, .sc-btn, .view-buttons button, .robot-buttons button, .next-card) {
+  position: relative; isolation: isolate;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, background-color .22s, border-color .22s, color .22s;
+}
+html body :is(.button, .dash-btn, .pd-btn, .view-buttons button, .robot-buttons button) {
+  background-image: linear-gradient(105deg, transparent 35%, var(--c-ffffff2e, #ffffff2e) 50%, transparent 65%);
+  background-size: 250% 100%; background-position: 130% 0; background-repeat: no-repeat;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, background-position .7s ease, background-color .22s, border-color .22s, color .22s;
+}
+@media (hover: hover) {
+  html body :is(.button, .dash-btn, .pd-btn, .view-buttons button, .robot-buttons button):not(:disabled):hover {
+    transform: translateY(-2px); background-position: -30% 0; box-shadow: 0 8px 22px -12px var(--c-00000099, #00000099);
+  }
+  html body :is(.button, .dash-btn, .pd-btn, .text-link, .next-card):hover :is(span[aria-hidden], .ui-arrow, .ic:last-child) {
+    transform: translateX(3px);
+  }
+}
+html body :is(.button, .dash-btn, .pd-btn, .text-link, .next-card) :is(span[aria-hidden], .ui-arrow) { display: inline-block; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+html body :is(.button, .dash-btn, .pd-btn, .sc-btn, .view-buttons button, .robot-buttons button):not(:disabled):active {
+  transform: translateY(0) scale(.96); transition-duration: .08s;
+}
+html body :is(.button, .dash-btn, .pd-btn, .sc-btn):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+html .page-nav a { transition: background-color .2s, color .2s, transform .2s; }
+html .page-nav a:active { transform: scale(.95); }
+
+@media (prefers-reduced-motion: reduce) {
+  html body :is(.button, .dash-btn, .pd-btn, .sc-btn, .next-card, .view-buttons button, .robot-buttons button) { transition: none !important; transform: none !important; }
+}
+
+/* Light theme touches that a colour swap alone does not cover. */
+html[data-theme="light"] img.invert-light { filter: invert(1); }
+html[data-theme="light"] .site-header { box-shadow: 0 1px 0 var(--c-0000000f, #0000000f); }
+
+/* Bangla: every font falls back to Noto Sans Bengali, with room for the script. */
+html body { --mono: "IBM Plex Mono", "Noto Sans Bengali Variable", monospace; --display: "Barlow Condensed", "Noto Sans Bengali Variable", "Arial Narrow", sans-serif; font-family: "Inter Variable", "Noto Sans Bengali Variable", system-ui, sans-serif; }
+html[lang="bn"] body :is(h1, h2, h3, .brand + *, .line) { line-height: 1.18 !important; letter-spacing: 0 !important; }
+html[lang="bn"] body :is(.eyebrow, .kicker, .section-kicker, .chapter-num, .hero-facts span, .page-nav a, .button, .dash-btn, .pd-btn, small, dt, th, label) { letter-spacing: 0 !important; text-transform: none; }
+html[lang="bn"] body h1 { font-size: clamp(40px, 5.4vw, 88px) !important; }
+html[lang="bn"] body h2 { font-size: clamp(28px, 4.2vw, 68px) !important; }

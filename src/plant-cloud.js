@@ -1,6 +1,8 @@
 // Plant Doctor cloud check: talks to /api/plant (Vercel), which holds the
 // Pl@ntNet and Gemini keys. Nothing secret lives in the browser.
 
+import { tr } from "./i18n.js";
+
 let statusP = null;
 export function cloudStatus() {
   if (!statusP) {
@@ -18,12 +20,12 @@ export function cloudName(st) {
   return a.join(" + ");
 }
 
-export async function cloudCheck(canvas, crop) {
+export async function cloudCheck(canvas, crop, lang = "en") {
   const image = canvas.toDataURL("image/jpeg", 0.88).split(",")[1];
   const r = await fetch("/api/plant", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image, crop }),
+    body: JSON.stringify({ image, crop, lang }),
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
@@ -58,7 +60,7 @@ export function drawAnnotated(canvas, src, report) {
     }
   };
   for (const s of report.spots || []) draw(s.box, "#e5484d", s.label);
-  for (const p of report.people || []) draw(p.box, "#3b82f6", "মানুষ");
+  for (const p of report.people || []) draw(p.box, "#3b82f6", tr("Person", "মানুষ"));
 }
 
 // Fill the "Cloud check" block in the result card.
@@ -67,23 +69,25 @@ export function renderCloud(res, src) {
   const sp = res.species, dz = res.diseases, g = res.report;
   const spUl = $("csp"); spUl.textContent = "";
   if (sp && sp.found && sp.results.length) {
-    for (const s of sp.results) li(spUl, `${s.name}${s.common[0] ? " (" + s.common[0] + ")" : ""}`, `${s.score}% মিল${s.family ? " · " + s.family : ""}`);
+    for (const s of sp.results) li(spUl, `${s.name}${s.common[0] ? " (" + s.common[0] + ")" : ""}`, `${s.score}% ${tr("match", "মিল")}${s.family ? " · " + s.family : ""}`);
   } else if (sp) {
-    li(spUl, "ছবিতে কোনো গাছ চেনা যায়নি");
+    li(spUl, tr("No plant recognised in the photo", "ছবিতে কোনো গাছ চেনা যায়নি"));
   }
   $("csp-w").classList.toggle("hide", !sp);
   const dzUl = $("cdz"); dzUl.textContent = "";
-  for (const d of (dz && dz.results) || []) li(dzUl, d.name, `${d.score}% মিল`);
+  for (const d of (dz && dz.results) || []) li(dzUl, d.name, `${d.score}% ${tr("match", "মিল")}`);
   $("cdz-w").classList.toggle("hide", !(dz && dz.results && dz.results.length));
   const n = g && g.people ? g.people.length : 0;
-  $("cppl").textContent = n ? `ছবিতে ${n} জন মানুষ দেখা যাচ্ছে।` : "";
+  $("cppl").textContent = n ? tr(`${n} ${n === 1 ? "person" : "people"} in the photo.`, `ছবিতে ${n} জন মানুষ দেখা যাচ্ছে।`) : "";
   const ann = $("cann");
   drawAnnotated(ann, src, g);
   ann.classList.toggle("hide", !g);
   const spots = g && g.spots ? g.spots.length : 0;
-  $("cann-n").textContent = g ? (spots ? `লাল দাগ: আক্রান্ত জায়গা (${spots} টি)` : "আক্রান্ত জায়গা পাওয়া যায়নি") + (n ? " · নীল: মানুষ" : "") : "";
+  $("cann-n").textContent = g
+    ? (spots ? tr(`Red: affected areas (${spots})`, `লাল দাগ: আক্রান্ত জায়গা (${spots} টি)`) : tr("No affected areas marked", "আক্রান্ত জায়গা পাওয়া যায়নি")) + (n ? tr(" · Blue: people", " · নীল: মানুষ") : "")
+    : "";
   const used = [sp || dz ? "Pl@ntNet" : "", g ? "Gemini" : ""].filter(Boolean).join(" + ");
-  const left = sp && sp.remaining != null ? ` · আজ Pl@ntNet এ আর ${sp.remaining} টি চেক বাকি` : "";
-  $("csrc").textContent = used ? `ক্লাউডে যাচাই: ${used}${left}` : "";
+  const left = sp && sp.remaining != null ? tr(` · Pl@ntNet checks left today: ${sp.remaining}`, ` · আজ Pl@ntNet এ আর ${sp.remaining} টি চেক বাকি`) : "";
+  $("csrc").textContent = used ? tr(`Checked in the cloud: ${used}${left}`, `ক্লাউডে যাচাই: ${used}${left}`) : "";
   box.classList.toggle("hide", !(sp || dz || g));
 }

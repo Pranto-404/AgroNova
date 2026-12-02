@@ -2,7 +2,10 @@
 // (COCO-SSD on TensorFlow.js). The model code is a separate chunk that only
 // loads when a camera opens; nothing runs on the farm PC and no key is needed.
 
-const LABEL = { person: "মানুষ", cow: "গরু", dog: "কুকুর", cat: "বিড়াল", bird: "পাখি", sheep: "ভেড়া", horse: "ঘোড়া" };
+import { tr } from "./i18n.js";
+
+const LABELS = { person: ["Person", "মানুষ"], cow: ["Cow", "গরু"], dog: ["Dog", "কুকুর"], cat: ["Cat", "বিড়াল"], bird: ["Bird", "পাখি"], sheep: ["Sheep", "ভেড়া"], horse: ["Horse", "ঘোড়া"] };
+const label = c => (LABELS[c] ? tr(LABELS[c][0], LABELS[c][1]) : "");
 
 let modelP = null;
 function model() {
@@ -40,7 +43,7 @@ export function startDetect(video, overlay, onUpdate = () => {}) {
       const counts = {};
       ctx.font = "600 13px system-ui, sans-serif"; ctx.lineWidth = 2;
       for (const p of preds) {
-        const name = LABEL[p.class];
+        const name = label(p.class);
         if (!name) continue;
         counts[name] = (counts[name] || 0) + 1;
         const [bx, by, bw, bh] = p.bbox;

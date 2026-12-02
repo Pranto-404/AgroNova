@@ -1,21 +1,30 @@
 import "./page.js";
+import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "./plant-doctor.css";
+import { tr, getLang } from "./i18n.js";
 import { playLive, captureFrame } from "./live-video.js";
 import { watchCameraAddress } from "./camera-feed.js";
 import "./plant-cloud.css";
 import { cloudStatus, cloudName, cloudCheck, renderCloud } from "./plant-cloud.js";
 import { startDetect } from "./detect.js";
+import { hydrateIcons, setLabel, icon } from "./icons.js";
+
+hydrateIcons();
 
 // AgroNova Plant Doctor: a quick colour analysis in the browser, then a cloud
-// check through /api/plant (Pl@ntNet species + disease, Gemini Bangla report
+// check through /api/plant (Pl@ntNet species + disease, Gemini report in the site language
 // with spot and person boxes; keys stay on the server), live person detection
 // on the camera, and a local scan history.
 
 const $=id=>document.getElementById(id);
-const S=192; let stream=null, AI=null, LABELS=[];
+const S=192; let stream=null;
+const L=pair=>tr(pair[1],pair[0]); // tables below are [Bangla, English]
+const CROP_EN=["Potato","Tomato","Chili","Rice","Maize","Wheat","Soybean","Mustard"];
+const cropName=()=>{const v=$("crop").value;return v==="auto"?"Any crop":CROP_EN[+v];};
+const loc=()=>getLang()==="bn"?"bn-BD":"en-GB";
 // [blight, spot, rust, yellow] names per crop: Potato,Tomato,Chili,Rice,Maize,Wheat,Soybean,Mustard
 const NAMES=[
- ["Late Blight (ধ্বসা)","Early Blight (আগাম ধ্বসা)","Rust-like spots","Leaf Roll / Virus"],
+ ["Late Blight","Early Blight","Rust-like spots","Leaf Roll / Virus"],
  ["Late Blight","Septoria / Bacterial Spot","Rust-like spots","Leaf Curl / Yellow Virus"],
  ["Anthracnose / Blight","Cercospora Leaf Spot","Rust-like spots","Leaf Curl Virus"],
  ["Bacterial Leaf Blight","Brown Spot","Rust-like spots","Tungro / Nutrient deficiency"],
@@ -55,9 +64,8 @@ const EXTRA={"3":{blight:[["ধান: ব্যাকটেরিয়াল �
 function fillMed(key,crop){
  const ul=$("med");ul.textContent="";
  const ex=(EXTRA[crop]&&EXTRA[crop][key])?EXTRA[crop][key]:[];const items=MED[key].concat(ex);
- for(let i=0;i<items.length;i++){const li=document.createElement("li");li.textContent=items[i][0];
-  const sm=document.createElement("small");sm.style.display="block";sm.textContent=items[i][1];li.appendChild(sm);ul.appendChild(li);}
- $("medn").textContent=key==="healthy"?"":"⚠️ ডোজ/মাত্রা প্যাকেটের লেবেল অনুযায়ী দিন। স্প্রের সময় মাস্ক-গ্লাভস পরুন, বিকেলে স্প্রে করুন, ফসল তোলার আগে অপেক্ষার সময় মানুন, একই ওষুধ বারবার না দিয়ে পাল্টে দিন। ফলাফল আনুমানিক, তাই স্প্রের আগে কৃষি অফিসারের সাথে নিশ্চিত হোন।";}
+ for(let i=0;i<items.length;i++){const li=document.createElement("li");li.textContent=L(items[i]);ul.appendChild(li);}
+ $("medn").textContent=key==="healthy"?"":tr("Follow the dose on the product label. Wear a mask and gloves, spray in the late afternoon, respect the waiting time before harvest and rotate products. Results are an estimate, so confirm with an agriculture officer before spraying.","ডোজ/মাত্রা প্যাকেটের লেবেল অনুযায়ী দিন। স্প্রের সময় মাস্ক-গ্লাভস পরুন, বিকেলে স্প্রে করুন, ফসল তোলার আগে অপেক্ষার সময় মানুন, একই ওষুধ বারবার না দিয়ে পাল্টে দিন। ফলাফল আনুমানিক, তাই স্প্রের আগে কৃষি অফিসারের সাথে নিশ্চিত হোন।");}
 
 function hsv(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
  if(d>0){if(mx===r){h=((g-b)/d)%6;}else if(mx===g){h=(b-r)/d+2;}else{h=(r-g)/d+4;}h*=60;if(h<0){h+=360;}}
@@ -105,16 +113,16 @@ function analyze(src){
  return {t:t,lp:lp,health:Math.max(0,100-lp),comps:comps,canvas:c};}
 
 function stopCam(){stopRobot();detectOff();if(stream){const tr=stream.getTracks();for(let i=0;i<tr.length;i++){tr[i].stop();}stream=null;}
- $("cam").classList.add("hide");$("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("bcam").textContent="🎥 ক্যামেরা চালু";}
+ $("cam").classList.add("hide");$("pair").classList.remove("hide");$("bsnap").classList.add("hide");setLabel($("bcam"),"video",tr("Start camera","ক্যামেরা চালু"));}
 $("bcam").onclick=async()=>{
  if(stream){stopCam();return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
-  $("cam").srcObject=stream;$("cam").classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("bcam").textContent="⏹ ক্যামেরা বন্ধ";detectOn($("cam"));
- }catch(e){$("msg").textContent="ক্যামেরা চালু হয়নি। অনুমতি দিন, অথবা '📱 ফোন ক্যামেরা' বাটন ব্যবহার করুন।";}};
+  $("cam").srcObject=stream;$("cam").classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");setLabel($("bcam"),"stop",tr("Stop camera","ক্যামেরা বন্ধ"));detectOn($("cam"));
+ }catch(e){$("msg").textContent=tr("The camera did not start. Allow camera access, or use the Phone camera button.","ক্যামেরা চালু হয়নি। অনুমতি দিন, অথবা 'ফোন ক্যামেরা' বাটন ব্যবহার করুন।");}};
 $("bsnap").onclick=()=>{if(robotLive){snapRobot();return;}const v=$("cam");const f=document.createElement("canvas");f.width=v.videoWidth;f.height=v.videoHeight;
  f.getContext("2d").drawImage(v,0,0);stopCam();run(f);};
 function pick(e){const f=e.target.files[0];if(!f){return;}stopCam();const im=new Image();
- im.onload=()=>{run(im);URL.revokeObjectURL(im.src);};im.onerror=()=>{$("msg").textContent="ছবি খোলা যায়নি।";};im.src=URL.createObjectURL(f);e.target.value="";}
+ im.onload=()=>{run(im);URL.revokeObjectURL(im.src);};im.onerror=()=>{$("msg").textContent=tr("Could not open that image.","ছবি খোলা যায়নি।");};im.src=URL.createObjectURL(f);e.target.value="";}
 $("file").onchange=pick;$("file2").onchange=pick;
 
 
@@ -128,88 +136,98 @@ function lst(id,a){const u=$(id);u.textContent="";const x=Array.isArray(a)?a:[];
 function fillGem(g){lst("g1",g.symptoms);$("g2").textContent=g.cause||"";$("g2").parentNode.classList.toggle("hide",!g.cause);
  lst("g3",g.chemical);lst("g4",g.organic);lst("g5",g.cultural);lst("g6",g.prevention);}
 function setSev(lv){const s=$("sev");s.textContent="";const tg=document.createElement("span");tg.className="pd-tag "+lv;
- tg.textContent={low:"ঝুঁকি কম",medium:"মাঝারি ঝুঁকি",high:"উচ্চ ঝুঁকি"}[lv];s.appendChild(tg);}
+ tg.textContent={low:tr("Low risk","ঝুঁকি কম"),medium:tr("Medium risk","মাঝারি ঝুঁকি"),high:tr("High risk","উচ্চ ঝুঁকি")}[lv];s.appendChild(tg);}
 function setHealth(v){$("hp").textContent=Math.round(v);const hb=$("hb");hb.style.width=v+"%";hb.style.background=v>85?"#2e7d32":v>65?"#f9a825":"#c62828";}
 function showLocal(on){const a=["mh","med","medn"];for(let i=0;i<a.length;i++){$(a[i]).classList.toggle("hide",!on);}}
 
+// One scan = local colour check + cloud check. The result is kept in `last`
+// so it can be drawn again when the site language changes.
+let last=null;
 async function run(src){
- $("msg").textContent="বিশ্লেষণ চলছে...";$("res").classList.add("hide");$("mst").textContent="";
+ $("msg").textContent=tr("Analysing...","বিশ্লেষণ চলছে...");$("res").classList.add("hide");$("mst").textContent="";
  const r=analyze(src),st=await cloudStatus(),useCloud=st.plantnet||st.gemini;
- if(!r&&!useCloud){$("msg").textContent="পাতা পাওয়া যায়নি। কাছ থেকে, ভালো আলোতে পাতার ছবি তুলুন।";return;}
- const crop=$("crop").value,names=crop==="auto"?GEN:NAMES[+crop],ti={blight:0,spot:1,rust:2,yellow:3};
- const photo=big(src);let cloud=null;
- if(useCloud){$("mst").textContent="ক্লাউডে যাচাই হচ্ছে ("+cloudName(st)+")...";
-  try{cloud=await cloudCheck(photo,$("crop").selectedOptions[0].text);$("mst").textContent="";}
-  catch(e){cloud=null;$("mst").textContent="ক্লাউড যাচাই হয়নি ("+(e.message||e)+")। ফোনের ভেতরের বিশ্লেষণ দেখানো হচ্ছে।";}}
+ if(!r&&!useCloud){$("msg").textContent=tr("No leaf found. Take a close photo of a leaf in good light.","পাতা পাওয়া যায়নি। কাছ থেকে, ভালো আলোতে পাতার ছবি তুলুন।");return;}
+ const photo=big(src);let cloud=null,cloudErr="";
+ if(useCloud){$("mst").textContent=tr("Checking in the cloud ("+cloudName(st)+")...","ক্লাউডে যাচাই হচ্ছে ("+cloudName(st)+")...");
+  try{cloud=await cloudCheck(photo,cropName(),getLang());}
+  catch(e){cloud=null;cloudErr=String(e.message||e);}}
+ last={r,st,cloud,cloudErr,photo,crop:$("crop").value,cropText:cropName()};
+ render(last,true);}
+
+function render(R,save){
+ const {r,st,cloud,photo,crop}=R,names=crop==="auto"?GEN:NAMES[+crop],ti={blight:0,spot:1,rust:2,yellow:3};
+ $("mst").textContent=R.cloudErr?tr("Cloud check failed ("+R.cloudErr+"). Showing the on-device check.","ক্লাউড যাচাই হয়নি ("+R.cloudErr+")। ফোনের ভেতরের বিশ্লেষণ দেখানো হচ্ছে।"):"";
  const g=cloud&&cloud.report,sp=cloud&&cloud.species,dz=cloud&&cloud.diseases;
  if(cloud){renderCloud(cloud,photo);}else{$("cloud").classList.add("hide");}
  const noPlant=(g&&g.is_plant===false)||(!g&&sp&&!sp.found)||(!r&&!g);
- if(noPlant){$("msg").textContent=(g&&g.advice_bn)||"এটি গাছের পাতার ছবি মনে হচ্ছে না। কাছ থেকে পাতার ছবি তুলুন।";
+ if(noPlant){$("msg").textContent=(g&&g.advice_bn)||tr("This does not look like a plant leaf. Take a close photo of a leaf.","এটি গাছের পাতার ছবি মনে হচ্ছে না। কাছ থেকে পাতার ছবি তুলুন।");
   if(cloud){for(const id of ["dis","sev","abn","aen","cf","top"]){$(id).textContent="";}
    $("gem").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
   return;}
  const pdz=dz&&dz.results&&dz.results[0]&&dz.results[0].score>=25?dz.results[0]:null;
- let medKey="other",dis,health=r?r.health:100,lp=r?r.lp:0,lv=lp<5?"low":(lp<20?"medium":"high"),abn,aen,cf;
- if(g){dis=(g.disease_bn||"")+(g.disease_en?" / "+g.disease_en:"");
-  if(g.plant_bn||g.plant_en){dis=(g.plant_bn||g.plant_en)+": "+dis;}
+ let medKey="other",dis,health=r?r.health:100,lp=r?r.lp:0,lv=lp<5?"low":(lp<20?"medium":"high"),abn,cf;
+ if(g){const dn=g.disease_bn||g.disease_en||"",pn=g.plant_bn||g.plant_en||"";
+  dis=(pn?pn+": ":"")+dn+(g.disease_en&&g.disease_en!==dn?" / "+g.disease_en:"");
   const h2=Number(g.health_percent);if(isFinite(h2)){health=h2;}
   if(["low","medium","high"].indexOf(g.severity)>=0){lv=g.severity;}
-  abn=g.advice_bn||"";aen=g.advice_en||"";cf="Gemini নিশ্চয়তা: "+g.confidence+"%"+(r?" | স্থানীয় দাগ: "+r.comps+" টি":"");}
+  abn=g.advice_bn||g.advice_en||"";
+  cf=tr("Gemini confidence: ","Gemini নিশ্চয়তা: ")+g.confidence+"%"+(r?tr(" | spots found on device: "," | স্থানীয় দাগ: ")+r.comps:"");}
  else{let t=r?r.t:"other";
   if(pdz){const n=pdz.name;t=/blight|rot/i.test(n)?"blight":/rust/i.test(n)?"rust":/virus|mosaic|curl/i.test(n)?"yellow":/spot|mould|mold|mildew|blotch/i.test(n)?"spot":"other";}
-  dis=pdz?pdz.name:(t==="healthy"?"সুস্থ / Healthy":(t==="other"?"সম্ভাব্য রোগ / Possible disease":names[ti[t]]));
-  medKey=t;abn=ADV[t][0];aen=ADV[t][1];
+  dis=pdz?pdz.name:(t==="healthy"?tr("Healthy","সুস্থ"):(t==="other"?tr("Possible disease","সম্ভাব্য রোগ"):names[ti[t]]));
+  medKey=t;abn=L(ADV[t]);
   if(pdz&&lv==="low"){lv="medium";}
-  cf=(pdz?"Pl@ntNet মিল: "+pdz.score+"%।":"আনুমানিক (রং ও দাগ বিশ্লেষণ)।")+(st.gemini?" Gemini এখন ব্যস্ত ছিল, বাংলা রিপোর্টের জন্য একটু পরে আবার চেষ্টা করুন।":"");}
- $("msg").textContent=(!g&&!pdz&&r&&r.t==="other")?"রোগের ধরন স্পষ্ট নয়, আরেকটি ছবি তুলুন।":"";
- $("dis").textContent=dis;setSev(lv);setHealth(health);$("cf").textContent=cf;$("abn").textContent=abn;$("aen").textContent=aen;
- $("top").textContent="";
+  cf=(pdz?tr("Pl@ntNet match: ","Pl@ntNet মিল: ")+pdz.score+"%. ":tr("Estimate from leaf colour and spots. ","আনুমানিক (রং ও দাগ বিশ্লেষণ)। "))+(st.gemini?tr("Gemini was busy; try again shortly for the full report.","Gemini এখন ব্যস্ত ছিল, পুরো রিপোর্টের জন্য একটু পরে আবার চেষ্টা করুন।"):"");}
+ $("msg").textContent=(!g&&!pdz&&r&&r.t==="other")?tr("The disease type is unclear. Take another photo.","রোগের ধরন স্পষ্ট নয়, আরেকটি ছবি তুলুন।"):"";
+ $("dis").textContent=dis;setSev(lv);setHealth(health);$("cf").textContent=cf;$("abn").textContent=abn;$("aen").textContent="";
+ $("top").textContent=g&&g.model?"Gemini: "+g.model:"";
  if(g){fillGem(g);$("gem").classList.remove("hide");showLocal(false);}else{$("gem").classList.add("hide");showLocal(true);fillMed(medKey,crop);}
  $("res").classList.remove("hide");
- saveHist(photo,dis,health,lv,abn);}
+ if(save){saveHist(photo,dis,health,lv,abn,R.cropText);}}
 
 // ---- History (saved in this browser) ----
 function loadHist(){try{return JSON.parse(localStorage.getItem("pd_hist")||"[]");}catch(e){return [];}}
 function putHist(a){try{localStorage.setItem("pd_hist",JSON.stringify(a));}catch(e){}}
-function saveHist(pic,dis,health,lv,abn){
+function saveHist(pic,dis,health,lv,abn,cropText){
  const t=document.createElement("canvas");t.width=t.height=96;const m=Math.min(pic.width,pic.height);
  t.getContext("2d").drawImage(pic,(pic.width-m)/2,(pic.height-m)/2,m,m,0,0,96,96);
- const a=loadHist();a.unshift({t:Date.now(),th:t.toDataURL("image/jpeg",0.6),crop:$("crop").selectedOptions[0].text,dis:dis,h:Math.round(health),lv:lv,a:abn});
+ const a=loadHist();a.unshift({t:Date.now(),th:t.toDataURL("image/jpeg",0.6),crop:cropText,dis:dis,h:Math.round(health),lv:lv,a:abn});
  while(a.length>30){a.pop();}putHist(a);renderHist();}
-function renderHist(){const a=loadHist(),box=$("hist");box.textContent="";$("hn").textContent=a.length?"ক্লিক করলে ফলাফল আবার দেখাবে।":"এখনো কোনো স্ক্যান নেই।";
+function renderHist(){const a=loadHist(),box=$("hist");box.textContent="";$("hn").textContent=a.length?tr("Click a scan to see its result again.","ক্লিক করলে ফলাফল আবার দেখাবে।"):tr("No scans yet.","এখনো কোনো স্ক্যান নেই।");
  for(let i=0;i<a.length;i++){const d=document.createElement("div");d.className="pd-hi";
   const im=document.createElement("img");im.src=a[i].th;
   const p=document.createElement("div");p.textContent=a[i].dis;p.style.cssText="font-weight:600;font-size:.85rem;margin-top:4px";
-  const q=document.createElement("small");q.textContent=a[i].crop+" • "+a[i].h+"% • "+new Date(a[i].t).toLocaleDateString("bn-BD");
-  const x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label","মুছুন");
+  const q=document.createElement("small");q.textContent=a[i].crop+" • "+a[i].h+"% • "+new Date(a[i].t).toLocaleDateString(loc());
+  const x=document.createElement("button");x.type="button";x.innerHTML=icon("close");x.setAttribute("aria-label",tr("Delete","মুছুন"));
   x.onclick=(ev)=>{ev.stopPropagation();const b=loadHist();b.splice(i,1);putHist(b);renderHist();};
   d.onclick=()=>showHist(i);d.appendChild(im);d.appendChild(p);d.appendChild(q);d.appendChild(x);box.appendChild(d);}}
 function showHist(i){const e=loadHist()[i];if(!e){return;}
- $("msg").textContent="📋 ইতিহাস থেকে";$("dis").textContent=e.dis;setSev(e.lv);setHealth(e.h);
- $("cf").textContent=e.crop+" • "+new Date(e.t).toLocaleString("bn-BD");$("abn").textContent=e.a;$("aen").textContent="";$("top").textContent="";
+ last=null;$("msg").textContent=tr("From history","ইতিহাস থেকে");$("dis").textContent=e.dis;setSev(e.lv);setHealth(e.h);
+ $("cf").textContent=e.crop+" • "+new Date(e.t).toLocaleString(loc());$("abn").textContent=e.a;$("aen").textContent="";$("top").textContent="";
  $("gem").classList.add("hide");$("cloud").classList.add("hide");showLocal(false);$("res").classList.remove("hide");}
-$("hclr").onclick=()=>{if(confirm("সব ইতিহাস মুছে ফেলবেন?")){putHist([]);renderHist();}};
+$("hclr").onclick=()=>{if(confirm(tr("Delete all history?","সব ইতিহাস মুছে ফেলবেন?"))){putHist([]);renderHist();}};
 
-badge();renderHist();
+function idleMsg(){$("msg").textContent=tr("Upload a photo or start a camera.","ছবি দিন অথবা ক্যামেরা চালু করুন।");}
+idleMsg();badge();renderHist();
 
 // ---- Live person / animal detection on whichever camera is showing ----
 let stopDet=null;
 function detectOff(){if(stopDet){stopDet();stopDet=null;}$("dst").textContent="";}
 function detectOn(v){detectOff();
  stopDet=startDetect(v,$("ov"),u=>{
-  if(u.state==="loading"){$("dst").textContent="মানুষ ও প্রাণী শনাক্তকরণ চালু হচ্ছে...";}
-  else if(u.state==="error"){$("dst").textContent="শনাক্তকরণ লোড হয়নি (ইন্টারনেট দেখুন)।";}
+  if(u.state==="loading"){$("dst").textContent=tr("Starting person and animal detection...","মানুষ ও প্রাণী শনাক্তকরণ চালু হচ্ছে...");}
+  else if(u.state==="error"){$("dst").textContent=tr("Detection did not load (check the internet).","শনাক্তকরণ লোড হয়নি (ইন্টারনেট দেখুন)।");}
   else{const k=Object.keys(u.counts);
-   $("dst").textContent=k.length?"এখন দেখা যাচ্ছে: "+k.map(n=>n+" "+u.counts[n].toLocaleString("bn-BD")).join(", "):"কোনো মানুষ বা প্রাণী দেখা যাচ্ছে না।";}});}
+   $("dst").textContent=k.length?tr("In view: ","এখন দেখা যাচ্ছে: ")+k.map(n=>n+" "+u.counts[n].toLocaleString(loc())).join(", "):tr("No people or animals in view.","কোনো মানুষ বা প্রাণী দেখা যাচ্ছে না।");}});}
 
 // ---- Auto scan: check the robot camera in the cloud every 2 minutes ----
 let autoT=0,autoBusy=false;
-function autoOff(){clearInterval(autoT);autoT=0;const b=$("bauto");b.setAttribute("aria-pressed","false");b.textContent="অটো স্ক্যান চালু";}
+function autoOff(){clearInterval(autoT);autoT=0;const b=$("bauto");b.setAttribute("aria-pressed","false");setLabel(b,"history",tr("Start auto scan","অটো স্ক্যান চালু"));}
 async function autoShot(){if(!robotLive||autoBusy){return;}autoBusy=true;const v=$("rcam");
- try{const c=await captureFrame(v.dataset.base,v);await run(c);}catch(e){$("mst").textContent="অটো স্ক্যানে ছবি আসেনি, ২ মিনিট পরে আবার চেষ্টা হবে।";}
+ try{const c=await captureFrame(v.dataset.base,v);await run(c);}catch(e){$("mst").textContent=tr("Auto scan got no picture; it will try again in 2 minutes.","অটো স্ক্যানে ছবি আসেনি, ২ মিনিট পরে আবার চেষ্টা হবে।");}
  finally{autoBusy=false;}}
 $("bauto").onclick=()=>{if(autoT){autoOff();return;}
- autoT=setInterval(autoShot,120000);const b=$("bauto");b.setAttribute("aria-pressed","true");b.textContent="অটো স্ক্যান বন্ধ (প্রতি ২ মিনিটে চলছে)";autoShot();};
+ autoT=setInterval(autoShot,120000);const b=$("bauto");b.setAttribute("aria-pressed","true");setLabel(b,"stop",tr("Stop auto scan (every 2 min)","অটো স্ক্যান বন্ধ (প্রতি ২ মিনিটে চলছে)"));autoShot();};
 
 // ---- Robot camera (live capture through the AgroNova camera bridge) ----
 let robotLive=false, stopLive=null;
@@ -218,30 +236,37 @@ function camBase(){
  const raw=new URLSearchParams(location.search).get("cam")||read("agronova.cameraLive")||read("agronova.camera")||"";
  try{return raw?new URL(raw).origin:"";}catch(e){return "";}}
 function stopRobot(){if(!robotLive){return;}robotLive=false;detectOff();autoOff();$("bauto").classList.add("hide");if(stopLive){stopLive();stopLive=null;}$("rcam").classList.add("hide");
- $("pair").classList.remove("hide");$("bsnap").classList.add("hide");$("brobot").textContent="🤖 রোবট ক্যামেরা";}
+ $("pair").classList.remove("hide");$("bsnap").classList.add("hide");setLabel($("brobot"),"rover",tr("Robot camera","রোবট ক্যামেরা"));}
 function startRobot(base){
- if(location.protocol==="https:"&&base.startsWith("http:")){$("mst").textContent="⚠️ http:// ঠিকানা এখানে চলে না। ক্যামেরা ব্রিজের https://… ঠিকানাটা দিন।";return;}
+ if(location.protocol==="https:"&&base.startsWith("http:")){$("mst").textContent=tr("http:// addresses do not work here. Enter the camera bridge's https://… address.","http:// ঠিকানা এখানে চলে না। ক্যামেরা ব্রিজের https://… ঠিকানাটা দিন।");return;}
  if(stream){stopCam();}
  robotLive=true;$("rform").classList.add("hide");$("mst").textContent="";
  const v=$("rcam");v.dataset.base=base;
- stopLive=playLive(v,base,{onError:()=>{if(robotLive){stopRobot();$("mst").textContent="⚠️ রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা দেখুন। ব্রিজ নতুন করে চালু করলে নতুন ঠিকানাটা নিচে দিন।";$("rurl").value=base;$("rform").classList.remove("hide");}}});
- v.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");$("brobot").textContent="⏹ রোবট ক্যামেরা বন্ধ";
+ stopLive=playLive(v,base,{onError:()=>{if(robotLive){stopRobot();$("mst").textContent=tr("Robot camera not found. Check that the camera bridge is running; if you restarted it, enter the new address below.","রোবট ক্যামেরা পাওয়া যায়নি। ক্যামেরা ব্রিজ চালু আছে কিনা দেখুন। ব্রিজ নতুন করে চালু করলে নতুন ঠিকানাটা নিচে দিন।");$("rurl").value=base;$("rform").classList.remove("hide");}}});
+ v.classList.remove("hide");$("pair").classList.add("hide");$("bsnap").classList.remove("hide");setLabel($("brobot"),"stop",tr("Stop robot camera","রোবট ক্যামেরা বন্ধ"));
  $("bauto").classList.remove("hide");detectOn(v);
  try{localStorage.setItem("agronova.cameraLive",JSON.stringify(base));}catch(e){}}
 function saveCam(base){try{localStorage.setItem("agronova.camera",JSON.stringify(base));}catch(e){}}
 async function snapRobot(){
- const v=$("rcam");$("msg").textContent="রোবট ক্যামেরা থেকে ছবি নেওয়া হচ্ছে...";
+ const v=$("rcam");$("msg").textContent=tr("Taking a picture from the robot camera...","রোবট ক্যামেরা থেকে ছবি নেওয়া হচ্ছে...");
  try{const c=await captureFrame(v.dataset.base,v);stopRobot();run(c);}
- catch(e){$("msg").textContent="⚠️ রোবট ক্যামেরা থেকে ছবি আসেনি ("+(e.message||e)+")। ভিডিও চলা শুরু হলে আবার চাপুন।";}}
+ catch(e){$("msg").textContent=tr("No picture from the robot camera ("+(e.message||e)+"). Press again once the video is playing.","রোবট ক্যামেরা থেকে ছবি আসেনি ("+(e.message||e)+")। ভিডিও চলা শুরু হলে আবার চাপুন।");}}
 $("brobot").onclick=()=>{
  if(robotLive){stopRobot();return;}
  const base=camBase();
  if(base){startRobot(base);}else{$("rform").classList.toggle("hide");$("rurl").focus();}};
 $("rform").onsubmit=e=>{e.preventDefault();let base="";try{base=new URL($("rurl").value.trim()).origin;}catch(err){}
- if(!base){$("mst").textContent="⚠️ পুরো ঠিকানা দিন, যেমন https://abc.trycloudflare.com";return;}saveCam(base);startRobot(base);};
-// Open the robot camera straight away when this browser already knows its address
-// (saved in Mission Control or here). Otherwise the address form is shown.
-{const b=camBase();if(b){startRobot(b);}else{$("rform").classList.remove("hide");$("mst").textContent="🤖 রোবট ক্যামেরা চালু করতে ক্যামেরা ব্রিজের ঠিকানা দিন (Mission Control এ দেওয়া থাকলে এখানে নিজে থেকেই চালু হবে)।";}}
-// The camera launcher shares each new bridge address over MQTT; switch to it.
-watchCameraAddress(origin=>{if(stream){return;}const v=$("rcam");if(robotLive&&v.dataset.base===origin){return;}stopRobot();startRobot(origin);});
+ if(!base){$("mst").textContent=tr("Enter the full address, e.g. https://abc.trycloudflare.com","পুরো ঠিকানা দিন, যেমন https://abc.trycloudflare.com");return;}saveCam(base);startRobot(base);};
+// The camera starts only when a camera button is pressed. The launcher shares
+// each new bridge address over MQTT: remember it, and switch to it if the
+// robot camera is already on.
+watchCameraAddress(origin=>{saveCam(origin);const v=$("rcam");if(!robotLive||v.dataset.base===origin){return;}stopRobot();startRobot(origin);});
 
+// Language switch: redraw labels and the result on screen.
+window.addEventListener("langchange",()=>{
+ if(stream){setLabel($("bcam"),"stop",tr("Stop camera","ক্যামেরা বন্ধ"));}else{setLabel($("bcam"),"video",tr("Start camera","ক্যামেরা চালু"));}
+ if(robotLive){setLabel($("brobot"),"stop",tr("Stop robot camera","রোবট ক্যামেরা বন্ধ"));}else{setLabel($("brobot"),"rover",tr("Robot camera","রোবট ক্যামেরা"));}
+ if(autoT){setLabel($("bauto"),"stop",tr("Stop auto scan (every 2 min)","অটো স্ক্যান বন্ধ (প্রতি ২ মিনিটে চলছে)"));}else{setLabel($("bauto"),"history",tr("Start auto scan","অটো স্ক্যান চালু"));}
+ renderHist();badge();
+ if(!last&&$("res").classList.contains("hide")){idleMsg();}
+ if(last&&!$("res").classList.contains("hide")){render(last,false);}});

@@ -1,7 +1,7 @@
 // AgroNova Plant Doctor cloud check (Vercel serverless function).
 //
 //   GET  /api/plant  -> which services are switched on: { plantnet, gemini }
-//   POST /api/plant  -> { image: "<base64 JPEG>", crop: "Tomato" }
+//   POST /api/plant  -> { image: "<base64 JPEG>", crop: "Tomato", lang: "en" | "bn" }
 //
 // The API keys live only in Vercel environment variables, never in the page:
 //   PLANTNET_API_KEY  my.plantnet.org: plant species + disease identification
@@ -33,6 +33,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "image" });
   }
   const crop = String((body && body.crop) || "auto").slice(0, 60);
+  const lang = body && body.lang === "bn" ? "bn" : "en";
   if (!env.PLANTNET_API_KEY && !env.GEMINI_API_KEY) {
     return res.status(503).json({ error: "no_keys" });
   }
@@ -50,7 +51,7 @@ export default async function handler(req, res) {
       ])
     : [null, null];
   const report = env.GEMINI_API_KEY
-    ? await soft("gemini", geminiReport(image, crop, species, diseases, env.GEMINI_API_KEY, env.GEMINI_MODEL || "gemini-flash-latest"))
+    ? await soft("gemini", geminiReport(image, crop, species, diseases, env.GEMINI_API_KEY, env.GEMINI_MODEL || "gemini-flash-latest", lang))
     : null;
 
   return res.status(200).json({ species, diseases, report, errors });
