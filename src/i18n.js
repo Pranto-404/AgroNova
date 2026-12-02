@@ -5,8 +5,9 @@
 import BN_CORE from "./i18n-bn.js";
 import BN_SITE from "./i18n-bn-site.js";
 import BN_TOOLS from "./i18n-bn-tools.js";
+import BN_SOIL from "./i18n-bn-soil.js";
 
-const BN = { ...BN_SITE, ...BN_TOOLS, ...BN_CORE };
+const BN = { ...BN_SITE, ...BN_TOOLS, ...BN_SOIL, ...BN_CORE };
 
 const KEY = "agronova.lang";
 const ATTRS = ["placeholder", "aria-label", "title"];
