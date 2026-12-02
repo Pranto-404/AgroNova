@@ -25,6 +25,17 @@ export default {
   "optional": "ঐচ্ছিক",
 
   // Home
+  "Soil testing sensor": "মাটি পরীক্ষার সেন্সর",
+  "Read the soil.": "মাটি পড়ুন।",
+  "Live.": "লাইভ।",
+  "Demo data": "ডেমো ডেটা",
+  "3-probe RS485 sensor · Plot A, row 4 · depth 10 cm": "৩-প্রোব RS485 সেন্সর · জমি A, সারি ৪ · গভীরতা ১০ সেমি",
+  "Soil moisture, last 2 hours": "মাটির আর্দ্রতা, গত ২ ঘণ্টা",
+  "Auto-water threshold 35%": "অটো-পানির সীমা ৩৫%",
+  "NPK against the crop target (rice)": "ফসলের লক্ষ্যের তুলনায় NPK (ধান)",
+  "What the rover would do": "রোভার যা করবে",
+  "Reading the soil…": "মাটি পড়ছে…",
+  "Soil EC": "মাটির EC",
   "Drag to rotate": "ঘোরাতে টানুন",
   "Precision agriculture robot · Bangladesh": "প্রিসিশন কৃষি রোবট · বাংলাদেশ",
   "One robot.": "একটি রোবট।",

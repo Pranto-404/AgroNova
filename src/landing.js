@@ -119,3 +119,27 @@ function trackStory() {
 }
 addEventListener("scroll", trackStory, { passive: true });
 trackStory();
+
+// Animated 3D field behind the page.
+import("./field-bg.js").then(({ startFieldBackground }) => startFieldBackground());
+
+// Cards lean towards the pointer.
+if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
+  for (const card of document.querySelectorAll(".next-card")) {
+    card.addEventListener("pointermove", event => {
+      const box = card.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      card.classList.add("is-tilting");
+      card.style.transform = `rotateX(${(0.5 - y) * 7}deg) rotateY(${(x - 0.5) * 9}deg) translateZ(0)`;
+      card.style.setProperty("--mx", `${x * 100}%`);
+      card.style.setProperty("--my", `${y * 100}%`);
+    });
+    card.addEventListener("pointerleave", () => {
+      card.classList.remove("is-tilting");
+      card.style.transform = "";
+    });
+  }
+}
+
+import("./soil-demo.js").then(({ startSoilDemo }) => startSoilDemo());

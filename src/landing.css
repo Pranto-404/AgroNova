@@ -214,3 +214,67 @@ html.motion .flow.rv-in::before { transform: scaleX(1); }
   .hero-chapter *, .story-stage > * { animation: none !important; }
   .chapter > * { transform: none !important; }
 }
+
+/* Animated field background behind the whole landing page. */
+.field-bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: 0; animation: field-in 1.6s ease .3s forwards; }
+@keyframes field-in { to { opacity: 1; } }
+body:has(.field-bg) { background: var(--bg); }
+body:has(.field-bg) > :not(.field-bg) { position: relative; z-index: 1; }
+body:has(.field-bg) .site-header { position: sticky; z-index: 20; }
+html[data-theme="light"] .field-bg { filter: saturate(1.2); }
+
+/* Sensor ticker between the story and the sections below. */
+.ticker { position: relative; overflow: hidden; border-block: 1px solid var(--line); padding: 14px 0; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker-track { display: flex; width: max-content; gap: 44px; animation: ticker 38s linear infinite; font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted, var(--c-9aa396)); }
+.ticker-track span { display: inline-flex; gap: 10px; align-items: center; white-space: nowrap; }
+.ticker-track span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+.ticker-track b { color: var(--text); font-weight: 600; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+/* Cards tilt towards the pointer in 3D. */
+.next-grid { perspective: 1100px; }
+.next-card { transform-style: preserve-3d; will-change: transform; }
+.next-card.is-tilting { transition: transform .08s linear, border-color .35s, background-color .35s; }
+.next-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--c-c8f56014, #c8f56014), transparent 70%); opacity: 0; transition: opacity .3s; }
+.next-card:hover::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } .field-bg { animation: none; opacity: 1; } }
+
+/* Soil testing sensor panel (demo data). */
+.soil-section { padding-block: clamp(64px, 9vw, 120px); }
+.soil-board { margin-top: 36px; border: 1px solid var(--line); border-radius: var(--radius, 18px); background: var(--c-0f1712, #0f1712); padding: clamp(18px, 2.4vw, 30px); }
+.soil-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+.soil-live { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--green); }
+.soil-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: soil-pulse 1.6s ease-in-out infinite; }
+@keyframes soil-pulse { 50% { opacity: .25; transform: scale(.7); } }
+.soil-meta { margin-left: 10px; color: var(--muted); font-size: 13px; }
+.soil-clock { font: 500 13px/1 var(--mono); color: var(--muted); }
+.soil-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.soil-cell { padding: 16px; border: 1px solid var(--line); border-radius: 14px; transition: border-color .3s, transform .3s; }
+.soil-cell:hover { border-color: var(--green); transform: translateY(-2px); }
+.soil-name { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.soil-value { margin: 0; font-family: var(--display); font-size: 40px; line-height: 1; color: var(--text); }
+.soil-value b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.soil-value small { margin-left: 4px; font: 500 12px var(--mono); color: var(--muted); }
+.soil-meter { height: 4px; margin: 14px 0 8px; border-radius: 4px; background: var(--c-ffffff0f); overflow: hidden; }
+.soil-meter i { display: block; height: 100%; background: var(--green); transition: width 1.2s var(--ease-out, ease); }
+.soil-state { margin: 0; font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--green); }
+.soil-cell[data-state="low"] .soil-state, .soil-cell[data-state="high"] .soil-state { color: var(--c-f5a85a, #f5a85a); }
+.soil-cell[data-state="low"] .soil-meter i, .soil-cell[data-state="high"] .soil-meter i { background: var(--c-f5a85a, #f5a85a); }
+.soil-bottom { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+.soil-bottom > div { padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
+.soil-label { margin: 0 0 14px; font: 600 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+#soil-spark { width: 100%; height: 90px; display: block; overflow: visible; }
+.soil-line { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.soil-area { fill: var(--c-c8f56014, #c8f56014); }
+.soil-threshold { stroke: var(--c-f5a85a, #f5a85a); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.soil-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.soil-key { width: 16px; border-top: 1px dashed var(--c-f5a85a, #f5a85a); }
+.npk-row { display: grid; grid-template-columns: 18px 1fr 44px; align-items: center; gap: 10px; margin-bottom: 14px; font: 600 12px var(--mono); color: var(--text); }
+.npk-row b { text-align: right; font-weight: 500; color: var(--muted); }
+.npk-bar { position: relative; height: 8px; border-radius: 8px; background: var(--c-ffffff0f); }
+.npk-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: var(--green); transition: width 1.2s var(--ease-out, ease); }
+.npk-bar em { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+.soil-verdict-text { margin: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--text); }
+.soil-verdict-text span { padding-left: 12px; border-left: 2px solid var(--green); }
+@media (max-width: 860px) { .soil-bottom { grid-template-columns: 1fr; } .soil-meta { display: block; margin: 8px 0 0; } }
