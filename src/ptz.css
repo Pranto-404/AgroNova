@@ -10,3 +10,9 @@
   .ptz { right: 6px; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); }
   .ptz button { font-size: 13px; }
 }
+/* Not ready yet: dimmed pad, plus one line on the video that says why */
+.ptz.ptz-off button { opacity: .45; }
+.ptz.ptz-off .ptz-note { color: var(--c-e9f1e3cc); opacity: .8; }
+.ptz-msg { position: absolute; z-index: 3; left: 10px; right: 150px; bottom: 10px; margin: 0; padding: 6px 9px; border-radius: 8px; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; line-height: 1.35; pointer-events: none; }
+.ptz-msg[hidden] { display: none; }
+@media (max-width: 560px) { .ptz-msg { right: 120px; font-size: 11px; } }
