@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script>try{var d=document.documentElement;if(localStorage.getItem("agronova.theme")==="light")d.dataset.theme="light";if(localStorage.getItem("agronova.lang")==="bn")d.lang="bn"}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a100c">
+  <meta name="description" content="AgroNova Soil Lab: live soil NPK, moisture and temperature from the ESP32 soil sensor over Firebase, with a rolling trend chart and fertilizer advice.">
+  <link rel="icon" href="/media/agronova-mark.png" type="image/png">
+  <title>Soil Lab — AgroNova</title>
+</head>
+<body class="page sl-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="AgroNova home"><img src="/media/agronova-mark.png" alt="" width="32" height="32">AGRO<span>NOVA</span></a>
+      <nav class="page-nav" aria-label="Main navigation">
+        <a href="/">Home</a><a href="/explore.html">Explore</a><a href="/plant-doctor.html">Plant Doctor</a><a href="/soil-lab.html" aria-current="page">Soil Lab</a><a href="/dashboard.html">Mission Control</a><a href="/technology.html">Technology</a><a href="/team.html">Team</a><a href="/achievements.html">Achievements</a><a href="/connect.html">Connect</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sl-hero">
+      <div class="wrap sl-hero-inner">
+        <div>
+          <p class="eyebrow"><span class="rule-mark"></span> AgroNova · Live soil NPK &amp; telemetry</p>
+          <h1>Soil <span>Lab</span></h1>
+          <p class="lead">Live readings from the ESP32 soil sensor: nitrogen, phosphorus, potassium, moisture and soil temperature, a rolling trend of the last 25 updates and fertilizer advice that follows the numbers.</p>
+        </div>
+        <div class="sl-hero-actions">
+          <span class="sl-conn" id="connectionBadge" data-state="waiting"><i id="connectionDot"></i><span id="connectionText">Connecting to Firebase…</span></span>
+          <button type="button" class="sl-btn" id="demoToggleBtn" aria-pressed="false"><span id="demoBtnLabel">Demo mode: off</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sl-body">
+      <div class="wrap sl-stack">
+        <div class="sl-info">
+          <div class="sl-card"><p class="sl-kicker">Database stream path</p><p class="sl-mono" data-no-i18n>/soil_sensor/live</p></div>
+          <div class="sl-card"><p class="sl-kicker">ESP32 node uptime</p><p class="sl-mono" id="uptimeDisplay" data-no-i18n>--</p></div>
+          <div class="sl-card"><p class="sl-kicker">Last packet received</p><p class="sl-mono" id="lastUpdatedDisplay">Waiting for packet…</p></div>
+        </div>
+
+        <div class="sl-metrics">
+          <article class="sl-card sl-metric" data-key="n">
+            <div class="sl-metric-head"><p class="sl-kicker">Nitrogen (N)</p><span class="sl-badge" id="status-n">No data</span></div>
+            <div class="sl-metric-body">
+              <p class="sl-value" data-no-i18n><b id="val-n">--</b><small>mg/kg</small></p>
+              <svg class="sl-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="sl-ring-bg"/><circle cx="32" cy="32" r="26" class="sl-ring-fg" id="ring-n"/><text x="32" y="37" text-anchor="middle">N</text></svg>
+            </div>
+            <div class="sl-bar"><i id="bar-n"></i></div>
+            <p class="sl-opt">Optimal: 40–100 mg/kg</p>
+          </article>
+          <article class="sl-card sl-metric" data-key="p">
+            <div class="sl-metric-head"><p class="sl-kicker">Phosphorus (P)</p><span class="sl-badge" id="status-p">No data</span></div>
+            <div class="sl-metric-body">
+              <p class="sl-value" data-no-i18n><b id="val-p">--</b><small>mg/kg</small></p>
+              <svg class="sl-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="sl-ring-bg"/><circle cx="32" cy="32" r="26" class="sl-ring-fg" id="ring-p"/><text x="32" y="37" text-anchor="middle">P</text></svg>
+            </div>
+            <div class="sl-bar"><i id="bar-p"></i></div>
+            <p class="sl-opt">Optimal: 20–60 mg/kg</p>
+          </article>
+          <article class="sl-card sl-metric" data-key="k">
+            <div class="sl-metric-head"><p class="sl-kicker">Potassium (K)</p><span class="sl-badge" id="status-k">No data</span></div>
+            <div class="sl-metric-body">
+              <p class="sl-value" data-no-i18n><b id="val-k">--</b><small>mg/kg</small></p>
+              <svg class="sl-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="sl-ring-bg"/><circle cx="32" cy="32" r="26" class="sl-ring-fg" id="ring-k"/><text x="32" y="37" text-anchor="middle">K</text></svg>
+            </div>
+            <div class="sl-bar"><i id="bar-k"></i></div>
+            <p class="sl-opt">Optimal: 40–120 mg/kg</p>
+          </article>
+          <article class="sl-card sl-metric" data-key="hum">
+            <div class="sl-metric-head"><p class="sl-kicker">Soil moisture</p><span class="sl-badge" id="status-hum">No data</span></div>
+            <div class="sl-metric-body">
+              <p class="sl-value" data-no-i18n><b id="val-hum">--</b><small>%</small></p>
+              <svg class="sl-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="sl-ring-bg"/><circle cx="32" cy="32" r="26" class="sl-ring-fg" id="ring-hum"/><text x="32" y="37" text-anchor="middle">%</text></svg>
+            </div>
+            <div class="sl-bar"><i id="bar-hum"></i></div>
+            <p class="sl-opt">Optimal: 35–70%</p>
+          </article>
+          <article class="sl-card sl-metric" data-key="temp">
+            <div class="sl-metric-head"><p class="sl-kicker">Soil temp</p><span class="sl-badge" id="status-temp">No data</span></div>
+            <div class="sl-metric-body">
+              <p class="sl-value" data-no-i18n><b id="val-temp">--</b><small>°C</small></p>
+              <svg class="sl-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="sl-ring-bg"/><circle cx="32" cy="32" r="26" class="sl-ring-fg" id="ring-temp"/><text x="32" y="37" text-anchor="middle">°C</text></svg>
+            </div>
+            <div class="sl-bar"><i id="bar-temp"></i></div>
+            <p class="sl-opt">Optimal: 18–32 °C</p>
+          </article>
+        </div>
+
+        <div class="sl-lower">
+          <section class="sl-card sl-chart-card" aria-labelledby="chart-title">
+            <div class="sl-card-head">
+              <div><h2 id="chart-title">Live sensor telemetry trend</h2><p class="sl-note">Rolling history of the last 25 real-time updates (click legend items to filter)</p></div>
+              <button type="button" class="sl-btn small" id="clearChartBtn">Reset chart</button>
+            </div>
+            <div class="sl-chart"><canvas id="telemetryChart" aria-label="Line chart of soil readings"></canvas></div>
+          </section>
+
+          <section class="sl-card sl-advice" aria-labelledby="advice-title">
+            <h2 id="advice-title">Smart fertilizer advisory</h2>
+            <p class="sl-note">Real-time agronomic dosage guidance</p>
+            <div class="sl-ratio"><span class="sl-kicker">Measured N : P : K</span><b id="npkRatioSummary" data-no-i18n>-- : -- : -- mg/kg</b></div>
+            <div id="recommendationList" class="sl-recs"><p class="sl-note">Waiting for live sensor telemetry from /soil_sensor/live, or turn on Demo mode above to preview recommendations.</p></div>
+            <p class="sl-tip"><b>Agronomic tip:</b> Always ensure soil moisture is between 40%–65% before applying granular Urea, TSP/DAP or MoP fertilizers to maximize root nutrient uptake and prevent volatilization loss.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="/"><img src="/media/agronova-mark.png" alt="" width="29" height="29">AGRO<span>NOVA</span></a>
+      <p>BUBT, Rupnagar, Mirpur-2, Dhaka, Bangladesh</p>
+      <a href="#main" class="text-link">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+  <script type="module" src="/src/soil-lab.js"></script>
+</body>
+</html>

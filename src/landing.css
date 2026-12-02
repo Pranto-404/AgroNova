@@ -278,3 +278,4 @@ html[data-theme="light"] .field-bg { filter: saturate(1.2); }
 .soil-verdict-text { margin: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--text); }
 .soil-verdict-text span { padding-left: 12px; border-left: 2px solid var(--green); }
 @media (max-width: 860px) { .soil-bottom { grid-template-columns: 1fr; } .soil-meta { display: block; margin: 8px 0 0; } }
+.soil-more { margin-top: 18px; text-align: end; }

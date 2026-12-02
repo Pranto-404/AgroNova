@@ -15,6 +15,7 @@ export default defineConfig({
         explore: page("explore.html"),
         connect: page("connect.html"),
         plantDoctor: page("plant-doctor.html"),
+        soilLab: page("soil-lab.html"),
       },
     },
   },
