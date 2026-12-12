@@ -1,5 +1,7 @@
 # Camera bridge
 
+**Easiest (Windows): automatic setup.** Download [AgroNova-Camera-Setup.zip](AgroNova-Camera-Setup.zip) from this folder, extract it and double-click `INSTALL.bat`. It starts with Windows, finds the camera again when its IP changes, asks for the new login when the Tapo password changes, keeps one link alive and sends it to the website. Guide: [AUTO-SETUP.md](AUTO-SETUP.md). The manual steps below still work.
+
 PTZ Wi-Fi cameras (Tapo, Imou, EZVIZ, Xiaomi…) send video as RTSP. Browsers cannot play RTSP, so a small free program, [go2rtc](https://github.com/AlexxIT/go2rtc), converts it to WebRTC on a laptop or Raspberry Pi that is on the same Wi-Fi as the robot. [cloudflared](https://github.com/cloudflare/cloudflared) then gives it a free `https://…trycloudflare.com` address, so the camera also works inside the online dashboard and on mobile data.
 
 ## Windows, step by step
