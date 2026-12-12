@@ -4,8 +4,8 @@ Puts the AgroNova rover's Tapo PTZ camera (C200 and similar) on the AgroNova web
 live and with pan/tilt arrows, from any phone or laptop. Set it up once on a Windows
 laptop; after that it starts by itself.
 
-**Download:** [AgroNova-Camera-Setup.zip](https://github.com/Pranto-404/AgroNova/releases/latest/download/AgroNova-Camera-Setup.zip)
-from the [Releases page](https://github.com/Pranto-404/AgroNova/releases). It has everything,
+**Download:** [AgroNova-Camera-Setup.zip](AgroNova-Camera-Setup.zip) (in this folder; on GitHub press
+**Download raw file**). It has everything,
 including go2rtc and cloudflared, so nothing else is downloaded during setup.
 The scripts in this folder are the same ones that are in the zip.
 

@@ -19,7 +19,7 @@ New-Item -ItemType Directory -Force -Path $dest | Out-Null
 foreach ($f in 'agronova-camera-service.ps1', 'agronova-common.ps1', 'agronova-mqtt.ps1', 'camera-status.ps1', 'uninstall.ps1', 'agronova-bridge.exe') {
   $from = @((Join-Path $src $f), (Join-Path $src "agronova-bridge\$f"), (Join-Path $src "AgroNova-camera\$f")) | Where-Object { Test-Path $_ } | Select-Object -First 1
   if (-not $from) {
-    Say "$f is missing. Download AgroNova-Camera-Setup.zip from the GitHub Releases page (it has everything) and run INSTALL.bat from there." Red
+    Say "$f is missing. Use AgroNova-Camera-Setup.zip from tools/camera-bridge on GitHub (it has everything) and run INSTALL.bat from there." Red
     exit 1
   }
   Copy-Item $from $dest -Force

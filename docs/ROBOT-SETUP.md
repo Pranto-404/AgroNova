@@ -130,7 +130,7 @@ To pair another phone, open the panel again and send it the link, or type the ro
 
 ## 6. Camera
 
-The PTZ camera speaks RTSP, which browsers cannot play. **Easiest on Windows:** download [AgroNova-Camera-Setup.zip](https://github.com/Pranto-404/AgroNova/releases/latest/download/AgroNova-Camera-Setup.zip) and run `INSTALL.bat` once; after that the camera reaches the website by itself whenever the laptop and camera are on ([guide](../tools/camera-bridge/AUTO-SETUP.md)).
+The PTZ camera speaks RTSP, which browsers cannot play. **Easiest on Windows:** download [AgroNova-Camera-Setup.zip](../tools/camera-bridge/AgroNova-Camera-Setup.zip) and run `INSTALL.bat` once; after that the camera reaches the website by itself whenever the laptop and camera are on ([guide](../tools/camera-bridge/AUTO-SETUP.md)).
 
 Manual way: follow [`tools/camera-bridge/README.md`](../tools/camera-bridge/README.md):
 
