@@ -1,3 +1,9 @@
+EASIEST: download AgroNova-Camera-Setup.zip from the GitHub Releases page,
+extract it and double-click INSTALL.bat. It sets everything up once and then
+starts by itself. Guide: AUTO-SETUP.md
+
+Manual way (below) still works.
+
 AgroNova camera - how to use
 
 1. Tapo app: open the camera, tap the gear (top right) > Advanced Settings.
