@@ -158,3 +158,16 @@ html .mode-tabs button[aria-selected=true] { background: transparent; }
 html .link-live { background: var(--c-0f1712); }
 html .person .avatar { border-radius: 50%; border-color: var(--line-strong); background: var(--c-ffffff08); color: var(--text); font-size: 20px; }
 html .info-card .kicker { color: var(--c-9fae9b); }
+
+/* Team photos */
+html .person .avatar.photo { display: block; width: 96px; height: 96px; object-fit: cover; padding: 0; border: 2px solid var(--line-strong); }
+html .person-lead { border-color: var(--green); }
+html .person-lead .avatar.photo { border-color: var(--green); }
+html .person-lead .kicker { color: var(--green); }
+html .person .person-inst { margin-bottom: 6px; }
+html .person .person-mail a { color: var(--green); word-break: break-all; }
+html .team-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+@media (min-width: 1100px) { html .team-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+html .team-grid .person { text-align: center; }
+html .team-grid .person .avatar.photo { width: 112px; height: 112px; margin: 0 auto 14px; }
+html .team-grid .person h3 { font-size: 24px; line-height: 1.05; }
