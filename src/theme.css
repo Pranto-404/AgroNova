@@ -166,6 +166,8 @@ html .person-lead .avatar.photo { border-color: var(--green); }
 html .person-lead .kicker { color: var(--green); }
 html .person .person-inst { margin-bottom: 6px; }
 html .person .person-mail a { color: var(--green); word-break: break-all; }
-html .team-grid .person-lead { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 24px; align-items: center; }
-html .team-grid .person-lead .avatar.photo { grid-row: 1 / span 3; width: 132px; height: 132px; margin: 0; }
-@media (max-width: 560px) { html .team-grid .person-lead { display: block; } html .team-grid .person-lead .avatar.photo { width: 110px; height: 110px; margin-bottom: 14px; } }
+html .team-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+@media (min-width: 1100px) { html .team-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+html .team-grid .person { text-align: center; }
+html .team-grid .person .avatar.photo { width: 112px; height: 112px; margin: 0 auto 14px; }
+html .team-grid .person h3 { font-size: 24px; line-height: 1.05; }
