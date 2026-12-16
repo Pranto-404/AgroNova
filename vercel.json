@@ -7,5 +7,17 @@
     "api/plant.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/achievements.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/achievements",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
 }
