@@ -9,7 +9,7 @@ AgroNova is a modular precision agriculture rover prototype. The public showcase
 | `/` | Showcase: 3D model, field lab, systems, measurements, AI Calling relay |
 | `/dashboard.html` | **Mission Control**: live sensors, camera, drive joystick, drill, seeder, pump, brushes, arm, e-stop, trends and CSV export. `#demo` runs a simulated robot |
 | `/plant-doctor.html` | **Plant Doctor**: leaf photo from upload, phone or robot camera; cloud plant + disease check, live person/animal boxes, auto scan |
-| `/technology.html`, `/team.html`, `/achievements.html` | Technology stack, team and awards (from the earlier AgroRover site) |
+| `/technology.html`, `/team.html` | Technology stack and team (from the earlier AgroRover site) |
 
 ## Connect the real robot
 

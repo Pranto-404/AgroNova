@@ -1,4 +1,4 @@
-/* Shared styles for the multi-page sections: Mission Control, Technology, Team, Achievements. */
+/* Shared styles for the multi-page sections: Mission Control, Technology, Team. */
 .page-nav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 38px); color: var(--c-c4cbbf); font-size: 13px; font-weight: 550; overflow-x: auto; scrollbar-width: none; }
 .page-nav a { white-space: nowrap; padding: 6px 0; border-bottom: 1px solid transparent; }
 .page-nav a:hover { color: var(--green); }

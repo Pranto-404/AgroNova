@@ -8,7 +8,6 @@ export default {
   "Mission Control": "মিশন কন্ট্রোল",
   "Technology": "প্রযুক্তি",
   "Team": "টিম",
-  "Achievements": "অর্জন",
   "Connect": "সংযোগ",
   "Back to top": "উপরে ফিরুন",
   "Main navigation": "প্রধান মেনু",
