@@ -2,7 +2,6 @@
 export default {
   // Shared
   "AgroNova home": "AgroNova হোম",
-  "Bangladesh University of Business and Technology": "বাংলাদেশ ইউনিভার্সিটি অব বিজনেস অ্যান্ড টেকনোলজি",
   "Footer": "ফুটার",
   "Plant": "প্ল্যান্ট",
   "Doctor": "ডক্টর",
@@ -99,7 +98,6 @@ export default {
   "Connect a robot": "রোবট যুক্ত করুন",
   "Online, robot hotspot or demo: every way to link the hardware.": "অনলাইন, রোবটের হটস্পট বা ডেমো: হার্ডওয়্যার যুক্ত করার সব উপায়।",
   "People": "মানুষ",
-  "The four BUBT students building AgroNova.": "AgroNova বানাচ্ছেন BUBT-এর চার শিক্ষার্থী।",
   "Recognition": "স্বীকৃতি",
   "Competitions, awards and milestones along the way.": "পথচলায় প্রতিযোগিতা, পুরস্কার আর মাইলফলক।",
   "AgroNova 3D model": "AgroNova 3D মডেল",
@@ -113,10 +111,14 @@ export default {
   "Four students building AgroNova, from the metal frame and the ESP32 brain to the sensors, the website and the AI.": "চার শিক্ষার্থী AgroNova বানাচ্ছেন: ধাতব ফ্রেম আর ESP32 মস্তিষ্ক থেকে সেন্সর, ওয়েবসাইট আর AI পর্যন্ত।",
   "The team · 4 members": "টিম · ৪ জন সদস্য",
   "The team · 5 members": "টিম · ৫ জন সদস্য",
-  "The five people behind AgroNova, led by Mst. Falguni Khatun.": "AgroNova-র পেছনের পাঁচজন, নেতৃত্বে মোছা. ফাল্গুনী খাতুন।",
   "Bangladesh Agricultural University": "বাংলাদেশ কৃষি বিশ্ববিদ্যালয়",
   "The AgroNova team, Bangladesh Agricultural University.": "AgroNova টিম, বাংলাদেশ কৃষি বিশ্ববিদ্যালয়।",
   "Team Leader": "টিম লিডার",
+  "The five people behind AgroNova, led by Md. Atikur Rahman.": "AgroNova-র পেছনের পাঁচজন, নেতৃত্বে মো. আতিকুর রহমান।",
+  "The five people building AgroNova at Bangladesh Agricultural University.": "বাংলাদেশ কৃষি বিশ্ববিদ্যালয়ে AgroNova বানাচ্ছেন পাঁচজন।",
+  "Team members · 4": "টিম সদস্য · ৪ জন",
+  "Md. Atikur Rahman leads the AgroNova team at Bangladesh Agricultural University, taking the project from its first prototype towards real work in the field.": "মো. আতিকুর রহমান বাংলাদেশ কৃষি বিশ্ববিদ্যালয়ে AgroNova টিমের নেতৃত্ব দিচ্ছেন। প্রথম প্রোটোটাইপ থেকে মাঠের আসল কাজের দিকে প্রজেক্টটিকে তিনি এগিয়ে নিচ্ছেন।",
+  "His vision is simple: affordable, smart machines that help Bangladeshi farmers test soil, plant seeds, water and protect their crops with less work and less waste, so that better farming is within every farmer's reach.": "তাঁর ভিশন সহজ: সাশ্রয়ী ও স্মার্ট যন্ত্র, যা বাংলাদেশের কৃষকদের কম পরিশ্রমে আর কম অপচয়ে মাটি পরীক্ষা, বীজ বপন, সেচ আর ফসল রক্ষায় সাহায্য করবে, যাতে উন্নত কৃষি প্রত্যেক কৃষকের নাগালে আসে।",
   "Team member": "টিম সদস্য",
   "Mst. Falguni Khatun": "মোছা. ফাল্গুনী খাতুন",
   "Abid Kumar Joy": "আবিদ কুমার জয়",
@@ -143,7 +145,6 @@ export default {
   "Md Habibuzzaman": "মো. হাবিবুজ্জামান",
   "Handles the soil, irrigation and camera systems and runs field trials, checking readings and recording how the rover performs on real plots.": "মাটি, সেচ আর ক্যামেরা সিস্টেম দেখেন এবং মাঠে ট্রায়াল চালান, রিডিং যাচাই করেন ও আসল জমিতে রোভার কেমন কাজ করে তা লিখে রাখেন।",
   "Field trials": "মাঠ ট্রায়াল",
-  "Built at Bangladesh University of Business and Technology (BUBT), Dhaka.": "বাংলাদেশ ইউনিভার্সিটি অব বিজনেস অ্যান্ড টেকনোলজি (BUBT), ঢাকায় তৈরি।",
   "See the project": "প্রজেক্টটি দেখুন",
 
   // Technology
