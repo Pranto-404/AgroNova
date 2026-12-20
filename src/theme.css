@@ -166,6 +166,14 @@ html .person-lead .avatar.photo { border-color: var(--green); }
 html .person-lead .kicker { color: var(--green); }
 html .person .person-inst { margin-bottom: 6px; }
 html .person .person-mail a { color: var(--green); word-break: break-all; }
+html .leader-card { display: grid; grid-template-columns: 160px 1fr; gap: 26px; align-items: start; margin-bottom: 34px; border-color: var(--green); }
+html .leader-card .avatar.photo { width: 160px; height: 160px; margin: 0; border-color: var(--green); }
+html .leader-card .kicker { color: var(--green); }
+html .leader-card h2 { font-family: var(--display); font-size: clamp(30px, 4vw, 44px); line-height: 1; margin: 0 0 10px; }
+html .leader-card .leader-text { max-width: 68ch; font-size: 15px; line-height: 1.7; margin-top: 12px; }
+html .footer-location { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+html .footer-location:hover { color: var(--green); }
+@media (max-width: 640px) { html .leader-card { grid-template-columns: 1fr; gap: 16px; } html .leader-card .avatar.photo { width: 128px; height: 128px; } }
 html .team-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; }
 @media (min-width: 1100px) { html .team-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 html .team-grid .person { text-align: center; }

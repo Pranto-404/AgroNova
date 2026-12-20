@@ -12,7 +12,7 @@ export default {
   "Back to top": "উপরে ফিরুন",
   "Main navigation": "প্রধান মেনু",
   "Modular precision agriculture robot.": "মডুলার প্রিসিশন কৃষি রোবট।",
-  "BUBT, Rupnagar, Mirpur-2, Dhaka, Bangladesh": "বিইউবিটি, রূপনগর, মিরপুর-২, ঢাকা, বাংলাদেশ",
+  "Bangladesh Agricultural University, Mymensingh-2202, Bangladesh": "বাংলাদেশ কৃষি বিশ্ববিদ্যালয়, ময়মনসিংহ-২২০২, বাংলাদেশ",
 
   // Plant Doctor
   "AgroNova · Crop disease check": "AgroNova · ফসলের রোগ নির্ণয়",
